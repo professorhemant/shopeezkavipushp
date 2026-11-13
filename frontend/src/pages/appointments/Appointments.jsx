@@ -51,6 +51,7 @@ export default function Appointments() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [summary, setSummary] = useState({ today: 0, total: 0, completed: 0 })
+  const [waPrompt, setWaPrompt] = useState(null) // { name, url } — persistent customer WA modal
 
   const fetchAppointments = useCallback(async () => {
     setLoading(true)
@@ -118,23 +119,7 @@ export default function Appointments() {
       setShowModal(false)
       fetchAppointments()
       if (customerWaUrl) {
-        toast(
-          (t) => (
-            <span>
-              Appointment booked!{' '}
-              <a
-                href={customerWaUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => toast.dismiss(t.id)}
-                style={{ color: '#16a34a', fontWeight: 700, textDecoration: 'underline' }}
-              >
-                Send WhatsApp to {form.customer_name} →
-              </a>
-            </span>
-          ),
-          { duration: 20000 }
-        )
+        setWaPrompt({ name: form.customer_name, url: customerWaUrl })
       } else {
         toast.success('Appointment booked — WhatsApp sent to owner')
       }
@@ -297,6 +282,31 @@ export default function Appointments() {
           </div>
         )}
       </div>
+
+      {waPrompt && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center">
+            <div className="text-4xl mb-3">✅</div>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">Appointment Booked!</h3>
+            <p className="text-sm text-slate-500 mb-5">Owner notified. Now send WhatsApp to customer:</p>
+            <a
+              href={waPrompt.url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setWaPrompt(null)}
+              className="block w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg text-sm mb-3"
+            >
+              Send WhatsApp to {waPrompt.name} →
+            </a>
+            <button
+              onClick={() => setWaPrompt(null)}
+              className="text-xs text-slate-400 hover:text-slate-600 underline"
+            >
+              Skip (don't send)
+            </button>
+          </div>
+        </div>
+      )}
 
       {showModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
