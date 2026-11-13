@@ -103,13 +103,13 @@ export default function Appointments() {
       return
     }
 
-    // New appointment: open WhatsApp BEFORE the await so browser popup blocker
-    // doesn't block it (window.open must be in the synchronous click context)
+    // Open owner WhatsApp immediately (1 popup — browser allows this)
+    // Customer link is shown as a clickable toast after save (2nd simultaneous popup gets blocked by browsers)
     const apptSnap = { ...form, appointment_date: form.date, appointment_time: form.time }
     const ownerMsg = `📌 New Appointment Booked\n👤 Customer: ${form.customer_name}\n📱 Phone: ${form.customer_phone || 'N/A'}\n💄 Service: ${form.service || 'Appointment'}\n📅 Date: ${fmtDateNice(form.date)}\n⏰ Time: ${form.time}${form.staff_name ? `\n👩 Staff: ${form.staff_name}` : ''}`
     const ownerWin = window.open(waLink(OWNER_PHONE, ownerMsg), '_blank')
-    const custWin = form.customer_phone
-      ? window.open(waLink(form.customer_phone, buildCustomerMsg(apptSnap)), '_blank')
+    const customerWaUrl = form.customer_phone
+      ? waLink(form.customer_phone, buildCustomerMsg(apptSnap))
       : null
 
     setSaving(true)
@@ -117,11 +117,29 @@ export default function Appointments() {
       await appointmentAPI.create(form)
       setShowModal(false)
       fetchAppointments()
-      toast.success('Appointment booked — WhatsApp opened for owner & customer')
+      if (customerWaUrl) {
+        toast(
+          (t) => (
+            <span>
+              Appointment booked!{' '}
+              <a
+                href={customerWaUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => toast.dismiss(t.id)}
+                style={{ color: '#16a34a', fontWeight: 700, textDecoration: 'underline' }}
+              >
+                Send WhatsApp to {form.customer_name} →
+              </a>
+            </span>
+          ),
+          { duration: 20000 }
+        )
+      } else {
+        toast.success('Appointment booked — WhatsApp sent to owner')
+      }
     } catch {
-      // Close the WhatsApp tabs if save failed
       ownerWin?.close()
-      custWin?.close()
       toast.error('Failed to save appointment')
     } finally {
       setSaving(false)
