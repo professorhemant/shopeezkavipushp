@@ -104,11 +104,9 @@ export default function Appointments() {
       return
     }
 
-    // Open owner WhatsApp immediately (1 popup — browser allows this)
-    // Customer link is shown as a clickable toast after save (2nd simultaneous popup gets blocked by browsers)
     const apptSnap = { ...form, appointment_date: form.date, appointment_time: form.time }
     const ownerMsg = `📌 New Appointment Booked\n👤 Customer: ${form.customer_name}\n📱 Phone: ${form.customer_phone || 'N/A'}\n💄 Service: ${form.service || 'Appointment'}\n📅 Date: ${fmtDateNice(form.date)}\n⏰ Time: ${form.time}${form.staff_name ? `\n👩 Staff: ${form.staff_name}` : ''}`
-    const ownerWin = window.open(waLink(OWNER_PHONE, ownerMsg), '_blank')
+    const ownerWaUrl = waLink(OWNER_PHONE, ownerMsg)
     const customerWaUrl = form.customer_phone
       ? waLink(form.customer_phone, buildCustomerMsg(apptSnap))
       : null
@@ -118,13 +116,8 @@ export default function Appointments() {
       await appointmentAPI.create(form)
       setShowModal(false)
       fetchAppointments()
-      if (customerWaUrl) {
-        setWaPrompt({ name: form.customer_name, url: customerWaUrl })
-      } else {
-        toast.success('Appointment booked — WhatsApp sent to owner')
-      }
+      setWaPrompt({ name: form.customer_name, ownerUrl: ownerWaUrl, customerUrl: customerWaUrl })
     } catch {
-      ownerWin?.close()
       toast.error('Failed to save appointment')
     } finally {
       setSaving(false)
@@ -288,21 +281,32 @@ export default function Appointments() {
           <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center">
             <div className="text-4xl mb-3">✅</div>
             <h3 className="text-lg font-bold text-slate-800 mb-1">Appointment Booked!</h3>
-            <p className="text-sm text-slate-500 mb-5">Owner notified. Now send WhatsApp to customer:</p>
+            <p className="text-sm text-slate-500 mb-5">Send WhatsApp notifications:</p>
             <a
-              href={waPrompt.url}
+              href={waPrompt.ownerUrl}
               target="_blank"
               rel="noreferrer"
-              onClick={() => setWaPrompt(null)}
-              className="block w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg text-sm mb-3"
+              className="flex items-center justify-center gap-2 w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 rounded-lg text-sm mb-3"
             >
-              Send WhatsApp to {waPrompt.name} →
+              <span>📲</span> Send WhatsApp to Owner (Swechha)
             </a>
+            {waPrompt.customerUrl ? (
+              <a
+                href={waPrompt.customerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-2 w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg text-sm mb-4"
+              >
+                <span>📲</span> Send WhatsApp to {waPrompt.name}
+              </a>
+            ) : (
+              <p className="text-xs text-slate-400 mb-4">No customer phone — skipping customer message.</p>
+            )}
             <button
               onClick={() => setWaPrompt(null)}
               className="text-xs text-slate-400 hover:text-slate-600 underline"
             >
-              Skip (don't send)
+              Done / Close
             </button>
           </div>
         </div>
