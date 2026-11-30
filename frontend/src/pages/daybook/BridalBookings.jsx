@@ -140,6 +140,10 @@ export default function BridalBookings() {
   const checkerMatch = checkerCode.trim()
     ? sets.find(s => (s.code || '').trim().toLowerCase() === checkerCode.trim().toLowerCase())
     : null
+  // Until a full code is typed, suggest sets whose code or name matches
+  const checkerSuggestions = !checkerMatch && checkerCode.trim().length >= 2
+    ? sets.filter(s => matchesWords(`${s.code || ''} ${s.name} ${s.category || ''}`, checkerCode))
+    : []
 
   // Auto-fill the booking form's set the moment a typed code matches an inventory set
   // (independent of date/availability, so it fills as soon as you finish the code).
@@ -159,8 +163,9 @@ export default function BridalBookings() {
   // Standalone availability check (needs set code + function date)
   useEffect(() => {
     if (checkerRef.current) clearTimeout(checkerRef.current)
-    const code = checkerCode.trim()
-    if (!code || !checkerDate) { setCheckerResult(null); return }
+    const code = (checkerMatch?.code || '').trim()
+    setCheckerResult(null)
+    if (!code || !checkerDate) { setCheckerLoading(false); return }
     checkerRef.current = setTimeout(async () => {
       setCheckerLoading(true)
       try {
@@ -170,11 +175,11 @@ export default function BridalBookings() {
         setForm(f => (f.set_code && f.set_code.trim().toLowerCase() === code.toLowerCase())
           ? { ...f, function_date: checkerDate, pickup_date: addDays(checkerDate, -1), return_date: addDays(checkerDate, +1) }
           : f)
-      } catch { setCheckerResult([]) }
+      } catch { toast.error('Could not check availability') }
       finally { setCheckerLoading(false) }
     }, 500)
     return () => clearTimeout(checkerRef.current)
-  }, [checkerCode, checkerDate])
+  }, [checkerMatch?.id, checkerDate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -245,14 +250,23 @@ export default function BridalBookings() {
       <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
         <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Check Set Availability</p>
         <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label className={lbl}>Set Code</label>
-            <input value={checkerCode} onChange={e => setCheckerCode(e.target.value)} placeholder="e.g. B001"
-              className="border border-slate-200 rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
-            {checkerCode.trim() && (
-              checkerMatch
-                ? <p className="text-xs text-green-600 mt-1 truncate w-44">✓ {checkerMatch.name} — filled below</p>
-                : <p className="text-xs text-amber-600 mt-1 truncate w-44">Not found in Bridal Inventory</p>
+          <div className="relative w-full sm:w-72">
+            <label className={lbl}>Set Code or Name</label>
+            <input value={checkerCode} onChange={e => setCheckerCode(e.target.value)} placeholder="e.g. ACK01 or lotus kundan" className={inp} />
+            {checkerSuggestions.length > 0 && (
+              <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                {checkerSuggestions.map(s => (
+                  <button key={s.id} type="button" onClick={() => setCheckerCode(s.code || '')}
+                    className="w-full text-left px-3 py-2 hover:bg-amber-50 border-b border-slate-100 last:border-0 flex items-center justify-between gap-3">
+                    <span className="text-sm text-slate-700">{s.name}</span>
+                    <span className="text-sm font-bold text-amber-700 shrink-0">{s.code}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {checkerMatch && <p className="text-xs text-green-600 mt-1">✓ {checkerMatch.name} — filled below</p>}
+            {!checkerMatch && checkerCode.trim().length >= 2 && checkerSuggestions.length === 0 && (
+              <p className="text-xs text-amber-600 mt-1">Not found in Bridal Inventory</p>
             )}
           </div>
           <div>
@@ -261,19 +275,19 @@ export default function BridalBookings() {
               className="border border-slate-200 rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
           </div>
           <div className="pb-0.5 flex-1 min-w-[200px]">
-            {(!checkerCode.trim() || !checkerDate) && (
-              <p className="text-xs text-slate-400 italic">Enter a set code + function date to check.</p>
+            {(!checkerMatch || !checkerDate) && (
+              <p className="text-xs text-slate-400 italic">Choose a set + function date to check.</p>
             )}
             {checkerLoading && <p className="text-xs text-slate-400 italic">Checking…</p>}
-            {!checkerLoading && checkerResult !== null && checkerCode.trim() && checkerDate && (
+            {!checkerLoading && checkerResult !== null && checkerMatch && checkerDate && (
               checkerResult.length === 0 ? (
                 <span className="flex items-center gap-1.5 text-green-600 text-sm font-semibold">
-                  <CheckCircle className="h-4 w-4" /> &ldquo;{checkerCode}&rdquo; is available for {fmtDate(checkerDate)}
+                  <CheckCircle className="h-4 w-4" /> &ldquo;{checkerMatch.code}&rdquo; is available for {fmtDate(checkerDate)}
                 </span>
               ) : (
                 <div className="space-y-1">
                   <span className="flex items-center gap-1.5 text-red-600 text-sm font-semibold">
-                    <AlertCircle className="h-4 w-4 shrink-0" /> &ldquo;{checkerCode}&rdquo; not available for {fmtDate(checkerDate)}:
+                    <AlertCircle className="h-4 w-4 shrink-0" /> &ldquo;{checkerMatch.code}&rdquo; not available for {fmtDate(checkerDate)}:
                   </span>
                   {checkerResult.map((r, i) => (
                     <p key={i} className="text-xs bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-1.5 inline-block">
