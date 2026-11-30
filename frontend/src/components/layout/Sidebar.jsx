@@ -74,6 +74,7 @@ const MENU = [
       { label: 'Bridal Bookings',     path: '/daybook/bridal-bookings', icon: Calendar },
       { label: 'Upcoming Bookings',   path: '/bridal/upcoming',         icon: CalendarClock },
       { label: 'Set Availability',    path: '/bridal/availability',     icon: CalendarCheck },
+      { label: 'Booked Sets',         path: '/bridal/booked-sets',      icon: ClipboardList },
       { label: 'Saved Booking',       path: '/bridal/saved',            icon: Bookmark },
       { label: 'Bridal Invoices',     path: '/bridal/invoices',         icon: Receipt },
       { label: 'Bridal Dispatch',     path: '/daybook/bridal-dispatch', icon: Truck },

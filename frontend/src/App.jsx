@@ -77,6 +77,7 @@ const TotalReceived = lazy(() => import('./pages/daybook/TotalReceived'))
 const SavedDayBook = lazy(() => import('./pages/daybook/SavedDayBook'))
 const BridalInventory = lazy(() => import('./pages/bridal/BridalInventory'))
 const SetAvailability = lazy(() => import('./pages/bridal/SetAvailability'))
+const BookedSets = lazy(() => import('./pages/bridal/BookedSets'))
 const SavedBookings = lazy(() => import('./pages/bridal/SavedBookings'))
 const BridalInvoice = lazy(() => import('./pages/bridal/BridalInvoice'))
 const BridalInvoicesList = lazy(() => import('./pages/bridal/BridalInvoicesList'))
@@ -238,6 +239,7 @@ function App() {
           <Route path="daybook/saved" element={<SavedDayBook />} />
           <Route path="bridal/inventory" element={<BridalInventory />} />
           <Route path="bridal/availability" element={<SetAvailability />} />
+          <Route path="bridal/booked-sets" element={<BookedSets />} />
           <Route path="bridal/saved" element={<SavedBookings />} />
           <Route path="bridal/invoice" element={<BridalInvoice />} />
           <Route path="bridal/invoice/view/:id" element={<BridalInvoiceView />} />

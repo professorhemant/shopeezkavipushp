@@ -4,27 +4,8 @@ import { RefreshCw, ImageOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { bridalAPI } from '../../api'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import { localToday, fmtDate, norm, matchesWords, clashes } from '../../utils/bridalDates'
 
-const addDays = (dateStr, days) => {
-  const d = new Date(dateStr)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().split('T')[0]
-}
-// Today in the shop's local time (toISOString alone would give yesterday before 05:30 IST)
-const localToday = () => {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0]
-}
-const fmtDate = (d) => {
-  if (!d) return '—'
-  const [y, m, day] = String(d).split('T')[0].split('-')
-  return `${day}/${m}/${y}`
-}
-const norm = (s) => String(s || '').trim().toLowerCase()
-const matchesWords = (text, query) => {
-  const hay = text.toLowerCase()
-  return query.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))
-}
 const inp = "border border-slate-200 rounded-lg px-3 py-2 text-sm w-full focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
 const lbl = "block text-xs font-medium text-slate-700 mb-1"
 const PAGE = 60
@@ -56,12 +37,7 @@ export default function SetAvailability() {
 
   if (loading) return <div className="flex items-center justify-center py-20"><LoadingSpinner size="lg" /></div>
 
-  // Same rule as GET /bridal/bookings/availability: an active booking whose
-  // pickup..return overlaps (function date - 1)..(function date + 1).
-  const clashing = date
-    ? bookings.filter(b => b.status === 'active' && b.pickup_date && b.return_date
-        && b.pickup_date <= addDays(date, 1) && b.return_date >= addDays(date, -1))
-    : []
+  const clashing = date ? bookings.filter(b => clashes(b, date)) : []
   const byCode = {}
   clashing.forEach(b => { if (norm(b.set_code)) (byCode[norm(b.set_code)] ||= []).push(b) })
   const noCode = clashing.filter(b => !norm(b.set_code))
