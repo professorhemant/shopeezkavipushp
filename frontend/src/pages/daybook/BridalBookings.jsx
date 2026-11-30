@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, CheckCircle, Save } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { bridalAPI, dayBookAPI } from '../../api'
@@ -53,7 +53,13 @@ export default function BridalBookings() {
   const navigate = useNavigate()
   const [inv, setInv] = useState([])
   const [loading, setLoading] = useState(true)
-  const [form, setForm] = useState(EMPTY)
+  // Set code + function date handed over by the Set Availability page
+  const [params] = useSearchParams()
+  const initialCode = params.get('code') || ''
+  const initialDate = params.get('date') || ''
+  const [form, setForm] = useState(() => initialDate
+    ? { ...EMPTY, function_date: initialDate, pickup_date: addDays(initialDate, -1), return_date: addDays(initialDate, 1) }
+    : EMPTY)
   const [saving, setSaving] = useState(false)
   const [setSearch, setSetSearch] = useState('')
   const [nameSearch, setNameSearch] = useState('')
@@ -64,8 +70,8 @@ export default function BridalBookings() {
   const availRef = useRef(null)
 
   // standalone "Check Set Availability" box
-  const [checkerCode, setCheckerCode] = useState('')
-  const [checkerDate, setCheckerDate] = useState('')
+  const [checkerCode, setCheckerCode] = useState(initialCode)
+  const [checkerDate, setCheckerDate] = useState(initialDate)
   const [checkerResult, setCheckerResult] = useState(null) // null = not checked, [] = available, [...] = conflicts
   const [checkerLoading, setCheckerLoading] = useState(false)
   const checkerRef = useRef(null)
