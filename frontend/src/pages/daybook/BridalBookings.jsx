@@ -20,6 +20,12 @@ const fmtDate = (d) => {
 }
 const itemLabel = (it) => (it.code ? `${it.code} — ${it.name}` : it.name)
 
+// Every typed word must appear somewhere in the text, in any order. Extra spaces don't matter.
+const matchesWords = (text, query) => {
+  const hay = String(text || '').toLowerCase()
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))
+}
+
 // accessory field key → inventory item_type
 const ACCESSORIES = [
   { key: 'nath',         label: 'Nath',         type: 'nath' },
@@ -75,11 +81,11 @@ export default function BridalBookings() {
   const sets = inv.filter(i => i.item_type === 'set')
   const byType = (t) => inv.filter(i => i.item_type === t)
   const filteredSets = setSearch.trim()
-    ? sets.filter(s => `${s.code || ''} ${s.name}`.toLowerCase().includes(setSearch.trim().toLowerCase()))
+    ? sets.filter(s => matchesWords(`${s.code || ''} ${s.name} ${s.category || ''}`, setSearch))
     : sets
 
   const nameResults = nameSearch.trim().length >= 2
-    ? sets.filter(s => s.name.toLowerCase().includes(nameSearch.trim().toLowerCase())).slice(0, 10)
+    ? sets.filter(s => matchesWords(`${s.name} ${s.category || ''}`, nameSearch))
     : []
 
   const setField = (key, val) => setForm(f => ({ ...f, [key]: val }))
@@ -323,7 +329,7 @@ export default function BridalBookings() {
             <label className={lbl}>Bridal Set *</label>
             <input value={setSearch} onChange={e => setSetSearch(e.target.value)} placeholder="Search by Set Name or Code…" className={`${inp} mb-2`} />
             <select value={form.bridal_set_id} onChange={e => handleSetSelect(e.target.value)} className={inp}>
-              <option value="">-- Select a Set --</option>
+              <option value="">{setSearch.trim() ? `-- ${filteredSets.length} matching set${filteredSets.length === 1 ? '' : 's'}, click to select --` : '-- Select a Set --'}</option>
               {filteredSets.map(s => <option key={s.id} value={s.id}>{itemLabel(s)}</option>)}
             </select>
           </div>
