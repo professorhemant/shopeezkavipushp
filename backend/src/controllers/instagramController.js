@@ -1,6 +1,7 @@
 'use strict';
 const axios = require('axios');
 const crypto = require('crypto');
+const { composeReply, extractPhone } = require('../utils/botReply');
 const { InstagramLead, InstagramMessage, ChatbotRule, Customer, Firm } = require('../models');
 
 const IG_ACCESS_TOKEN = process.env.IG_ACCESS_TOKEN;
@@ -80,6 +81,13 @@ exports.handleWebhook = async (req, res) => {
         lead.last_message = messageText;
         lead.last_message_at = new Date();
 
+        // Earlier turns, read before this message is saved
+        const history = (await InstagramMessage.findAll({
+          where: { lead_id: lead.id },
+          order: [['sent_at', 'DESC']],
+          limit: 20,
+        })).reverse();
+
         // Save inbound message to history
         await InstagramMessage.create({ lead_id: lead.id, text: messageText, direction: 'inbound', sent_at: new Date() });
 
@@ -87,11 +95,12 @@ exports.handleWebhook = async (req, res) => {
           lead.username = await fetchUsername(senderId);
         }
 
-        // Extract phone number from message
-        const phoneMatch = messageText.match(/(\+?[6-9]\d{9}|\+91\d{10}|\d{10})/);
-        if (phoneMatch && !lead.phone) {
-          lead.phone = phoneMatch[0];
-          lead.status = 'number_collected';
+        // Extract phone number from message (a newer number replaces the old one)
+        const found = extractPhone(messageText);
+        const newPhone = found && found !== lead.phone ? found : null;
+        if (newPhone) {
+          lead.phone = newPhone;
+          if (lead.status === 'in_progress') lead.status = 'number_collected';
 
           // Auto-save to customers table
           try {
@@ -114,14 +123,14 @@ exports.handleWebhook = async (req, res) => {
           }
         }
 
-        // Match chatbot rules and auto-reply
-        const rules = await ChatbotRule.findAll({ where: { active: true } });
-        const matched = rules.find(r => messageText.toLowerCase().includes(r.keyword.toLowerCase()));
-        if (matched) {
+        // Reply with the conversation so far in view
+        const rules = await ChatbotRule.findAll({ where: { active: true }, order: [['created_at', 'ASC']] });
+        const reply = composeReply({ text: messageText, history, rules, phone: lead.phone, newPhone });
+        if (reply) {
           try {
-            await sendReply(senderId, matched.reply);
+            await sendReply(senderId, reply);
             lead.auto_replied = true;
-            await InstagramMessage.create({ lead_id: lead.id, text: matched.reply, direction: 'outbound', sent_at: new Date() });
+            await InstagramMessage.create({ lead_id: lead.id, text: reply, direction: 'outbound', sent_at: new Date() });
           } catch (err) {
             console.error('[IG webhook] auto-reply failed:', err.response?.data || err.message);
           }
