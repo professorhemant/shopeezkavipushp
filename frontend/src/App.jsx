@@ -5,6 +5,8 @@ import useAuthStore from './store/authStore'
 import LoadingSpinner from './components/common/LoadingSpinner'
 
 // Lazy-loaded pages
+const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'))
+const DataDeletion = lazy(() => import('./pages/legal/DataDeletion'))
 const Login = lazy(() => import('./pages/auth/Login'))
 const Register = lazy(() => import('./pages/auth/Register'))
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'))
@@ -143,6 +145,8 @@ function App() {
     <Suspense fallback={<LoadingSpinner fullscreen />}>
       <Routes>
         {/* Public routes */}
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/data-deletion" element={<DataDeletion />} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
