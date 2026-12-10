@@ -48,11 +48,15 @@ async function fetchUsername(senderId) {
 exports.handleWebhook = async (req, res) => {
   // Verify payload signature using raw body bytes (set by express.json verify callback)
   const sig = req.headers['x-hub-signature-256'];
-  if (IG_APP_SECRET && sig) {
+  // IG_APP_SECRET may hold several comma-separated secrets (Meta signs with the
+  // app secret, but an Instagram-login app also has a separate Instagram app secret).
+  const secrets = String(IG_APP_SECRET || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (secrets.length && sig) {
     const rawBody = req.rawBody || Buffer.from(JSON.stringify(req.body));
-    const expected = 'sha256=' + crypto.createHmac('sha256', IG_APP_SECRET).update(rawBody).digest('hex');
-    if (sig !== expected) {
-      console.warn('[IG webhook] signature mismatch');
+    const ok = secrets.some((sec) => 'sha256=' + crypto.createHmac('sha256', sec).update(rawBody).digest('hex') === sig);
+    if (!ok) {
+      const entryIds = (req.body?.entry || []).map((e) => e.id).join(',');
+      console.warn('[IG webhook] signature mismatch — entry ids:', entryIds, '— secrets tried:', secrets.length, '— body bytes:', rawBody.length);
       return res.sendStatus(403);
     }
   }
