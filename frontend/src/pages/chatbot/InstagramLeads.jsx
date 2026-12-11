@@ -72,7 +72,7 @@ export default function InstagramLeads() {
     <div className="p-6">
       <div className="flex items-center gap-3 mb-2">
         <Instagram className="h-5 w-5 text-slate-400" />
-        <h1 className="text-xl font-bold text-slate-100">Instagram Leads</h1>
+        <h1 className="text-xl font-bold text-slate-800">Instagram Leads</h1>
       </div>
       <div className="mb-3"><InstagramTokenBanner hideLink /></div>
       <p className="text-sm text-slate-400 mb-6">
