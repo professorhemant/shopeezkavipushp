@@ -35,7 +35,7 @@ export default function VoiceFill({ onFields }) {
           const { data } = await productAPI.voiceParse(fd)
           setTranscript(data.transcript || '')
           const f = data.fields || {}
-          const labels = { name: 'Name', sku: 'SKU', barcode: 'Barcode', category_id: 'Category', unit_id: 'Unit', purchase_price: 'Purchase price', sale_price: 'Sale price' }
+          const labels = { name: 'Name', sku: 'SKU', barcode: 'Barcode', category_id: 'Category', unit_id: 'Unit', purchase_price: 'Purchase price', sale_price: 'Sale price', stock: 'Quantity' }
           const miss = Object.keys(labels).filter((k) => f[k] === undefined).map((k) => labels[k])
           setMissing([...miss, ...(data.unmatched || []).map((u) => `${u} not in your list`)])
           const n = Object.keys(f).length
@@ -68,7 +68,7 @@ export default function VoiceFill({ onFields }) {
           <p className="font-medium text-slate-800">
             {state === 'recording' ? 'Listening… tap to stop' : state === 'working' ? 'Understanding…' : 'Fill by voice'}
           </p>
-          <p className="text-slate-500">Say: name, SKU, barcode, category, unit, purchase price, sale price</p>
+          <p className="text-slate-500">Say: name, SKU, barcode, category, unit, purchase price, sale price, quantity</p>
         </div>
       </div>
       {transcript && <p className="mt-3 text-xs text-slate-600"><b>Heard:</b> {transcript}</p>}
