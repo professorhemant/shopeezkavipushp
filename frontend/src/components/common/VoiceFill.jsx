@@ -8,6 +8,7 @@ import { productAPI } from '../../api'
 export default function VoiceFill({ onFields }) {
   const [state, setState] = useState('idle') // idle | recording | working
   const [transcript, setTranscript] = useState('')
+  const [missing, setMissing] = useState([])
   const rec = useRef(null)
   const chunks = useRef([])
 
@@ -33,7 +34,11 @@ export default function VoiceFill({ onFields }) {
           fd.append('audio', blob, `voice.${ext}`)
           const { data } = await productAPI.voiceParse(fd)
           setTranscript(data.transcript || '')
-          const n = Object.keys(data.fields || {}).length
+          const f = data.fields || {}
+          const labels = { name: 'Name', sku: 'SKU', barcode: 'Barcode', category_id: 'Category', unit_id: 'Unit', purchase_price: 'Purchase price', sale_price: 'Sale price' }
+          const miss = Object.keys(labels).filter((k) => f[k] === undefined).map((k) => labels[k])
+          setMissing([...miss, ...(data.unmatched || []).map((u) => `${u} not in your list`)])
+          const n = Object.keys(f).length
           if (n) { onFields(data.fields); toast.success(`Filled ${n} field${n > 1 ? 's' : ''} — please check before saving`) }
           else toast.error("Couldn't find product details. Try again.")
         } catch (err) {
@@ -63,10 +68,11 @@ export default function VoiceFill({ onFields }) {
           <p className="font-medium text-slate-800">
             {state === 'recording' ? 'Listening… tap to stop' : state === 'working' ? 'Understanding…' : 'Fill by voice'}
           </p>
-          <p className="text-slate-500">e.g. “Red bridal lehenga, SKU KP-104, sale price barah hazaar, quantity 2”</p>
+          <p className="text-slate-500">Say: name, SKU, barcode, category, unit, purchase price, sale price</p>
         </div>
       </div>
       {transcript && <p className="mt-3 text-xs text-slate-600"><b>Heard:</b> {transcript}</p>}
+      {transcript && missing.length > 0 && <p className="mt-1 text-xs text-amber-700"><b>Not filled:</b> {missing.join(', ')}</p>}
     </div>
   )
 }

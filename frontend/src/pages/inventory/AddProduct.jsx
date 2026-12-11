@@ -151,7 +151,6 @@ export default function AddProduct() {
       {!isEdit && (
         <VoiceFill onFields={(f) => {
           Object.entries(f).forEach(([k, v]) => {
-            if (k === 'weight') return
             setValue(k, k === 'tax_rate' ? String(v) : v, { shouldDirty: true })
           })
         }} />
