@@ -31,7 +31,7 @@ export default function AddProduct() {
       category_id: '', brand_id: '', unit_id: '',
       purchase_price: '', sale_price: '', mrp: '', wholesale_price: '',
       tax_rate: '3', tax_type: 'exclusive',
-      stock: 0, min_stock: 5, max_stock: 100, opening_stock: 0,
+      stock: 0, min_stock: '', max_stock: '', opening_stock: 0,
       is_service: false, track_inventory: true, has_variants: false,
       is_active: true,
     },
@@ -71,8 +71,8 @@ export default function AddProduct() {
             purchase_price: p.purchase_price || '', sale_price: p.sale_price || '',
             mrp: p.mrp || '', wholesale_price: p.wholesale_price || '',
             tax_rate: String(p.tax_rate ?? 3), tax_type: p.tax_type || 'exclusive',
-            stock: p.stock ?? 0, min_stock: p.min_stock ?? 5,
-            max_stock: p.max_stock ?? 100, opening_stock: p.opening_stock ?? 0,
+            stock: p.stock ?? 0, min_stock: p.min_stock ?? '',
+            max_stock: p.max_stock ?? '', opening_stock: p.opening_stock ?? 0,
             is_service: p.is_service ?? false, track_inventory: p.track_inventory ?? true,
             has_variants: p.has_variants ?? false, is_active: p.is_active ?? true,
           })
@@ -101,6 +101,9 @@ export default function AddProduct() {
       ;['category_id', 'brand_id', 'unit_id'].forEach((k) => {
         if (payload[k] === '') payload[k] = null
       })
+      // Min/Max stock are optional: leave them unset (backend default) when blank.
+      if (payload.min_stock === '' || payload.min_stock == null) delete payload.min_stock
+      if (payload.max_stock === '' || payload.max_stock == null) payload.max_stock = null
 
       if (imageFile) {
         const base64 = await new Promise((resolve, reject) => {
