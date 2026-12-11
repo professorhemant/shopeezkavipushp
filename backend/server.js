@@ -5,6 +5,7 @@ const { seedFirmAndAdmin, seedRoles } = require('./src/database/seeds/seed');
 const { startAutoSaveDayBook } = require('./src/jobs/autoSaveDayBook');
 const { startAppointmentReminder } = require('./src/jobs/appointmentReminder');
 const { startLoyaltyExpiryNotifier } = require('./src/jobs/loyaltyExpiryNotifier');
+const { startInstagramTokenRefresh } = require('./src/jobs/instagramTokenRefresh');
 
 const PORT = process.env.PORT || 5000;
 
@@ -136,6 +137,9 @@ async function startServer() {
 
     // Daily 10 AM IST loyalty points expiry SMS reminders
     try { startLoyaltyExpiryNotifier(); } catch (e) { console.warn('⚠️ Loyalty expiry notifier not started:', e.message); }
+
+    // Keep the Instagram DM bot's access token refreshed before its 60 days run out
+    try { startInstagramTokenRefresh(); } catch (e) { console.warn('⚠️ Instagram token refresh not started:', e.message); }
   } catch (error) {
     console.error('❌ Failed to start server:', error);
     process.exit(1);

@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { composeReply, extractPhone, wantsHuman, HUMAN_ACK } = require('../utils/botReply');
 const { InstagramLead, InstagramMessage, ChatbotRule, Customer, Firm } = require('../models');
 
-const IG_ACCESS_TOKEN = process.env.IG_ACCESS_TOKEN;
+const { getToken, status: tokenStatus } = require('../utils/igToken');
 const IG_USER_ID = process.env.IG_USER_ID;
 const IG_VERIFY_TOKEN = process.env.IG_VERIFY_TOKEN;
 const IG_APP_SECRET = process.env.IG_APP_SECRET;
@@ -26,7 +26,7 @@ async function sendReply(recipientId, text) {
   const res = await axios.post(
     `https://graph.instagram.com/v25.0/me/messages`,
     { recipient: { id: recipientId }, message: { text } },
-    { headers: { Authorization: `Bearer ${IG_ACCESS_TOKEN}`, 'Content-Type': 'application/json' } }
+    { headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' } }
   );
   console.log('[IG reply] sent to', recipientId, '— response:', JSON.stringify(res.data));
   return res.data;
@@ -37,7 +37,7 @@ async function fetchUsername(senderId) {
   try {
     const res = await axios.get(
       `https://graph.instagram.com/v21.0/${senderId}`,
-      { params: { fields: 'username,name', access_token: IG_ACCESS_TOKEN } }
+      { params: { fields: 'username,name', access_token: getToken() } }
     );
     return res.data.username || res.data.name || null;
   } catch {
@@ -205,6 +205,15 @@ exports.updateLead = async (req, res) => {
     if (typeof needs_human === 'boolean') lead.needs_human = needs_human;
     await lead.save();
     res.json({ success: true, lead });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// Health of the DM bot's access token (days left, last refresh, last error).
+exports.getTokenStatus = async (req, res) => {
+  try {
+    res.json({ success: true, token: await tokenStatus() });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

@@ -49,6 +49,7 @@ const EmployeeLeave = require('./EmployeeLeave');
 const ChatbotRule = require('./ChatbotRule');
 const InstagramLead = require('./InstagramLead');
 const InstagramMessage = require('./InstagramMessage');
+const InstagramToken = require('./InstagramToken');
 const LoyaltyTransaction = require('./LoyaltyTransaction');
 const SocialSetting = require('./SocialSetting');
 const SocialPost = require('./SocialPost');
@@ -179,6 +180,7 @@ module.exports = {
   ChatbotRule,
   InstagramLead,
   InstagramMessage,
+  InstagramToken,
   LoyaltyTransaction,
   SocialSetting,
   SocialPost,
