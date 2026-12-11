@@ -10,6 +10,9 @@ import { productAPI, categoryAPI, brandAPI, unitAPI } from '../../api'
 import VoiceFill from '../../components/common/VoiceFill'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 
+// Show money without trailing decimals (12000.00 -> 12000); zero/blank shows empty.
+const money = (v) => (v == null || v === '' || Number(v) === 0 ? '' : String(Number(v)))
+
 const TAX_RATES = [0, 3, 5, 12, 18, 28]
 
 export default function AddProduct() {
@@ -68,8 +71,8 @@ export default function AddProduct() {
             name: p.name || '', sku: p.sku || '', barcode: p.barcode || '',
             hsn_code: p.hsn_code || '', description: p.description || '',
             category_id: p.category_id || '', brand_id: p.brand_id || '', unit_id: p.unit_id || '',
-            purchase_price: p.purchase_price || '', sale_price: p.sale_price || '',
-            mrp: p.mrp || '', wholesale_price: p.wholesale_price || '',
+            purchase_price: money(p.purchase_price), sale_price: money(p.sale_price),
+            mrp: money(p.mrp), wholesale_price: money(p.wholesale_price),
             tax_rate: String(p.tax_rate ?? 3), tax_type: p.tax_type || 'exclusive',
             stock: p.stock ?? 0, min_stock: p.min_stock ?? '',
             max_stock: p.max_stock ?? '', opening_stock: p.opening_stock ?? 0,
@@ -100,6 +103,13 @@ export default function AddProduct() {
       })
       ;['category_id', 'brand_id', 'unit_id'].forEach((k) => {
         if (payload[k] === '') payload[k] = null
+      })
+      // Blank prices: the database stores 0 (shown as empty here). Never send '' — it is rejected.
+      ;['purchase_price', 'sale_price', 'mrp', 'wholesale_price'].forEach((k) => {
+        if (payload[k] === '' || payload[k] == null) {
+          if (isEdit) payload[k] = 0
+          else delete payload[k]
+        }
       })
       // Min/Max stock are optional: leave them unset (backend default) when blank.
       if (payload.min_stock === '' || payload.min_stock == null) delete payload.min_stock
@@ -271,10 +281,10 @@ export default function AddProduct() {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">₹</span>
                   <input
-                    type="number" step="0.01" min="0"
+                    type="number" step="any" min="0"
                     {...register(key)}
                     className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
-                    placeholder="0.00"
+                    placeholder=""
                   />
                 </div>
               </div>
