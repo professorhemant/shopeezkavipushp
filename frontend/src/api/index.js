@@ -75,6 +75,7 @@ export const productAPI = {
   delete: (id) => api.delete(`/products/${id}`),
   updateStock: (id, data) => api.post(`/products/${id}/stock`, data),
   getLowStock: () => api.get('/products/low-stock'),
+  voiceParse: (fd) => api.post('/products/voice-parse', fd, { headers: { 'Content-Type': undefined }, timeout: 60000 }),
   generateBarcode: (id) => api.get(`/products/${id}/barcode`),
   bulkImport: (data) => api.post('/products/bulk-import', data),
   deleteAll: () => api.delete('/products/all'),

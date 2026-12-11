@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { productAPI, categoryAPI, brandAPI, unitAPI } from '../../api'
+import VoiceFill from '../../components/common/VoiceFill'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 
 const TAX_RATES = [0, 3, 5, 12, 18, 28]
@@ -146,6 +147,15 @@ export default function AddProduct() {
           <p className="text-sm text-slate-500 mt-0.5">{isEdit ? 'Update product details' : 'Create a new product in inventory'}</p>
         </div>
       </div>
+
+      {!isEdit && (
+        <VoiceFill onFields={(f) => {
+          Object.entries(f).forEach(([k, v]) => {
+            if (k === 'weight') return
+            setValue(k, k === 'tax_rate' ? String(v) : v, { shouldDirty: true })
+          })
+        }} />
+      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {/* Basic Info */}
