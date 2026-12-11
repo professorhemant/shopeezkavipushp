@@ -48,6 +48,10 @@ async function startServer() {
       "ALTER TABLE daybook_bridal_bookings ADD COLUMN booking_amount DECIMAL(12,2) NULL",
       "ALTER TABLE daybook_bridal_bookings ADD COLUMN customer_name VARCHAR(100) NULL",
       "ALTER TABLE daybook_bridal_bookings ADD COLUMN mobile_no VARCHAR(20) NULL",
+      // Instagram bot: Meta message id (dedupe) and "a person should answer" flag.
+      "ALTER TABLE instagram_messages ADD COLUMN mid VARCHAR(255) NULL",
+      "ALTER TABLE instagram_messages ADD UNIQUE INDEX uniq_instagram_messages_mid (mid)",
+      "ALTER TABLE instagram_leads ADD COLUMN needs_human TINYINT(1) NOT NULL DEFAULT 0",
       "ALTER TABLE promotions ADD COLUMN image_url VARCHAR(500) NULL",
       "ALTER TABLE promotions ADD COLUMN images_json TEXT NULL",
       "ALTER TABLE sales ADD COLUMN images_json TEXT NULL",

@@ -118,7 +118,11 @@ function composeReply({ text, history = [], rules = [], phone = null, newPhone =
   const pick = list => list.find(s => !alreadySaid(s)) || list[said.length % list.length];
 
   if (newPhone) {
-    return `Thank you! 🙏 We have noted your number ${newPhone}. Our team will contact you soon. Meanwhile, tell us your function date and the pieces you like.`;
+    const shown = `${newPhone.slice(0, 5)}-${newPhone.slice(5)}`;
+    return `Thank you! 🙏 We have saved your number ${shown}. Reply CHANGE if this is wrong. Our team will contact you soon. Meanwhile, tell us your function date and the pieces you like.`;
+  }
+  if (/^\s*change\s*[.!]*\s*$/i.test(text)) {
+    return 'No problem! Please send your correct 10-digit mobile number.';
   }
   if (looksLikeBadPhone(text)) {
     return 'That number does not look complete. Could you please send your 10-digit mobile number again?';
@@ -189,4 +193,10 @@ function composeReply({ text, history = [], rules = [], phone = null, newPhone =
   return parts.join('\n\n');
 }
 
-module.exports = { composeReply, extractPhone, looksLikeBadPhone };
+// A customer asking for a person. Meta policy needs a way to reach a human.
+const HUMAN_REQUEST = /\b(help|support|human|agent|staff|real person)\b/i;
+function wantsHuman(text) { return HUMAN_REQUEST.test(String(text || '')); }
+
+const HUMAN_ACK = 'Sure! 🙏 Our team has been told and will reply here personally. Thank you for your patience.';
+
+module.exports = { composeReply, extractPhone, looksLikeBadPhone, wantsHuman, HUMAN_ACK };

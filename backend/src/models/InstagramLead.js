@@ -14,6 +14,7 @@ const InstagramLead = sequelize.define('InstagramLead', {
     type: DataTypes.ENUM('in_progress', 'number_collected', 'contacted', 'converted', 'not_interested'),
     defaultValue: 'in_progress',
   },
+  needs_human: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   auto_replied: { type: DataTypes.BOOLEAN, defaultValue: false },
   last_message_at: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
 }, {

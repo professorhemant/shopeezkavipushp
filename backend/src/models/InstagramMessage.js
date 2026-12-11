@@ -11,6 +11,7 @@ const InstagramMessage = sequelize.define('InstagramMessage', {
     allowNull: false,
     defaultValue: 'inbound',
   },
+  mid: { type: DataTypes.STRING(255), allowNull: true },
   sent_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
 }, {
   tableName: 'instagram_messages',

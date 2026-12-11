@@ -1,7 +1,7 @@
 'use strict';
 const axios = require('axios');
 const crypto = require('crypto');
-const { composeReply, extractPhone } = require('../utils/botReply');
+const { composeReply, extractPhone, wantsHuman, HUMAN_ACK } = require('../utils/botReply');
 const { InstagramLead, InstagramMessage, ChatbotRule, Customer, Firm } = require('../models');
 
 const IG_ACCESS_TOKEN = process.env.IG_ACCESS_TOKEN;
@@ -24,11 +24,12 @@ exports.verifyWebhook = (req, res) => {
 // ── Send a reply DM via Instagram Graph API ───────────────────────
 async function sendReply(recipientId, text) {
   const res = await axios.post(
-    `https://graph.instagram.com/v21.0/${IG_USER_ID}/messages`,
+    `https://graph.instagram.com/v25.0/me/messages`,
     { recipient: { id: recipientId }, message: { text } },
     { headers: { Authorization: `Bearer ${IG_ACCESS_TOKEN}`, 'Content-Type': 'application/json' } }
   );
   console.log('[IG reply] sent to', recipientId, '— response:', JSON.stringify(res.data));
+  return res.data;
 }
 
 // ── Fetch Instagram username from sender PSID ─────────────────────
@@ -73,7 +74,16 @@ exports.handleWebhook = async (req, res) => {
         const messageText = event.message?.text || '';
 
         if (!senderId || senderId === IG_USER_ID) continue;
+        // Our own replies come back as echo events: answering them would loop forever.
+        if (event.message?.is_echo) continue;
         if (!messageText) continue;
+
+        // Meta can deliver the same message twice: handle each message id once.
+        const mid = event.message?.mid || null;
+        if (mid && await InstagramMessage.findOne({ where: { mid } })) {
+          console.log('[IG webhook] duplicate delivery skipped — mid:', mid);
+          continue;
+        }
 
         // Upsert the lead
         const [lead, created] = await InstagramLead.findOrCreate({
@@ -93,7 +103,12 @@ exports.handleWebhook = async (req, res) => {
         })).reverse();
 
         // Save inbound message to history
-        await InstagramMessage.create({ lead_id: lead.id, text: messageText, direction: 'inbound', sent_at: new Date() });
+        try {
+          await InstagramMessage.create({ lead_id: lead.id, text: messageText, direction: 'inbound', mid, sent_at: new Date() });
+        } catch (err) {
+          if (err.name === 'SequelizeUniqueConstraintError') { console.log('[IG webhook] duplicate delivery skipped — mid:', mid); continue; }
+          throw err;
+        }
 
         if (!lead.username) {
           lead.username = await fetchUsername(senderId);
@@ -127,14 +142,23 @@ exports.handleWebhook = async (req, res) => {
           }
         }
 
-        // Reply with the conversation so far in view
-        const rules = await ChatbotRule.findAll({ where: { active: true }, order: [['created_at', 'ASC']] });
-        const reply = composeReply({ text: messageText, history, rules, phone: lead.phone, newPhone });
+        // "help"/"support": tell the customer a person will answer, flag the thread, then stay quiet.
+        let reply;
+        if (lead.needs_human) {
+          reply = null;
+        } else if (wantsHuman(messageText)) {
+          lead.needs_human = true;
+          reply = HUMAN_ACK;
+        } else {
+          // Reply with the conversation so far in view
+          const rules = await ChatbotRule.findAll({ where: { active: true }, order: [['created_at', 'ASC']] });
+          reply = composeReply({ text: messageText, history, rules, phone: lead.phone, newPhone });
+        }
         if (reply) {
           try {
-            await sendReply(senderId, reply);
+            const sent = await sendReply(senderId, reply);
             lead.auto_replied = true;
-            await InstagramMessage.create({ lead_id: lead.id, text: reply, direction: 'outbound', sent_at: new Date() });
+            await InstagramMessage.create({ lead_id: lead.id, text: reply, direction: 'outbound', mid: sent?.message_id || null, sent_at: new Date() });
           } catch (err) {
             console.error('[IG webhook] auto-reply failed:', err.response?.data || err.message);
           }
@@ -174,10 +198,11 @@ exports.updateLead = async (req, res) => {
   try {
     const lead = await InstagramLead.findByPk(req.params.id);
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
-    const { status, phone, intent } = req.body;
+    const { status, phone, intent, needs_human } = req.body;
     if (status) lead.status = status;
     if (phone) { lead.phone = phone; lead.status = 'number_collected'; }
     if (intent) lead.intent = intent;
+    if (typeof needs_human === 'boolean') lead.needs_human = needs_human;
     await lead.save();
     res.json({ success: true, lead });
   } catch (err) {
