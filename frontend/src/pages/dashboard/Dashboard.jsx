@@ -12,6 +12,7 @@ import {
 import { dashboardAPI } from '../../api'
 import { formatCurrency } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import InstagramTokenBanner from '../../components/common/InstagramTokenBanner'
 
 const PERIODS = [
   { label: 'Today',        value: 'today' },
@@ -114,6 +115,8 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4">
+
+      <InstagramTokenBanner />
 
       {/* ── 3 summary banners ───────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

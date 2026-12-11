@@ -57,11 +57,30 @@ async function refreshIfDue(force = false) {
   }
 }
 
+// Is the token accepted by Instagram right now? (A revoked token looks fine by its expiry date.)
+let liveCache = { at: 0, valid: null, detail: null };
+async function checkLive() {
+  if (Date.now() - liveCache.at < 5 * 60 * 1000) return liveCache;
+  try {
+    await axios.get('https://graph.instagram.com/v25.0/me', { params: { fields: 'user_id', access_token: cached }, timeout: 5000 });
+    liveCache = { at: Date.now(), valid: true, detail: null };
+  } catch (err) {
+    const e = err.response?.data?.error;
+    // Only a rejected token counts as invalid; a network blip leaves it unknown.
+    liveCache = { at: Date.now(), valid: e && (e.code === 190 || e.type === 'OAuthException') ? false : null, detail: e?.message || err.message };
+  }
+  return liveCache;
+}
+
 async function status() {
   const row = await Token().findByPk(ROW_ID);
   if (!row) return { configured: false };
   const daysLeft = row.expires_at ? Math.floor((row.expires_at.getTime() - Date.now()) / DAY) : null;
-  return { configured: true, expires_at: row.expires_at, days_left: daysLeft, refreshed_at: row.refreshed_at, last_error: row.last_error };
+  const live = await checkLive();
+  return {
+    configured: true, expires_at: row.expires_at, days_left: daysLeft, refreshed_at: row.refreshed_at,
+    last_error: row.last_error, valid: live.valid, invalid_reason: live.valid === false ? live.detail : null,
+  };
 }
 
 module.exports = { getToken, init, refreshIfDue, status };

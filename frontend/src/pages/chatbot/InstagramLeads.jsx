@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Instagram, Phone, ChevronDown, ChevronUp } from 'lucide-react'
 import api from '../../api'
+import InstagramTokenBanner from '../../components/common/InstagramTokenBanner'
 
 const STATUS_OPTIONS = [
   { value: 'in_progress', label: 'In progress', color: 'bg-blue-500/15 text-blue-400' },
@@ -73,6 +74,7 @@ export default function InstagramLeads() {
         <Instagram className="h-5 w-5 text-slate-400" />
         <h1 className="text-xl font-bold text-slate-100">Instagram Leads</h1>
       </div>
+      <div className="mb-3"><InstagramTokenBanner hideLink /></div>
       <p className="text-sm text-slate-400 mb-6">
         Every bridal enquiry the DM bot has picked up — sorted by most recent message. A phone number means the team should call.
       </p>
