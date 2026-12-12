@@ -484,7 +484,29 @@ const getSecuritySummary = async (req, res, next) => {
   }
 };
 
+// Cash vs online received: today, this month, and the last 7 days
+const getCashReceived = async (req, res, next) => {
+  try {
+    const { computeReceipts, istToday, addDays } = require('../utils/financials');
+    const today = istToday();
+    const monthStart = `${today.slice(0, 7)}-01`;
+    const weekStart = addDays(today, -6);
+    const [todayR, monthR, weekR] = await Promise.all([
+      computeReceipts(req.firmId, today, today),
+      computeReceipts(req.firmId, monthStart, today),
+      computeReceipts(req.firmId, weekStart, today),
+    ]);
+    const byDay = Object.fromEntries(weekR.daily.map((d) => [d.date, d]));
+    const last7 = Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(weekStart, i);
+      return byDay[date] || { date, cash: 0, card: 0, online: 0, total: 0 };
+    });
+    res.json({ success: true, data: { date: today, today: todayR, month: monthR, last7 } });
+  } catch (err) { next(err); }
+};
+
 module.exports = {
+  getCashReceived,
   getStats,
   getSalesChart,
   getLatestInvoices,

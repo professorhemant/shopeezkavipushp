@@ -13,6 +13,7 @@ import { dashboardAPI } from '../../api'
 import { formatCurrency } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 import InstagramTokenBanner from '../../components/common/InstagramTokenBanner'
+import CashReceivedPanel from '../../components/dashboard/CashReceivedPanel'
 
 const PERIODS = [
   { label: 'Today',        value: 'today' },
@@ -117,6 +118,8 @@ export default function Dashboard() {
     <div className="space-y-4">
 
       <InstagramTokenBanner />
+
+      <CashReceivedPanel />
 
       {/* ── 3 summary banners ───────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

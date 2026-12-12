@@ -64,6 +64,7 @@ export const dashboardAPI = {
   getLeastSelling: () => api.get('/dashboard/least-selling'),
   getLatestReceipts: () => api.get('/dashboard/latest-receipts'),
   getSecuritySummary: () => api.get('/dashboard/security'),
+  getCashReceived: () => api.get('/dashboard/cash-received'),
 }
 
 // ─── Products ───────────────────────────────────────────────────────
