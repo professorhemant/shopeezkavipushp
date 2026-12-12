@@ -26,6 +26,7 @@ const MENU = [
       { label: 'Saved Day Book',    path: '/daybook/saved',             icon: Bookmark },
     ],
   },
+  { id: 'tasks', label: 'Employee Tasks', icon: ClipboardList, path: '/tasks', allowedRoles: ['super_admin', 'admin', 'manager'] },
   { id: 'salary', label: 'Salary', icon: BadgeIndianRupee, path: '/salary', allowedRoles: ['super_admin', 'admin'] },
   { id: 'customers', label: 'Customers',          icon: Users,           path: '/customers' },
   {

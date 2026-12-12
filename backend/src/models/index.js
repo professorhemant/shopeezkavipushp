@@ -46,6 +46,7 @@ const LehengaSale = require('./LehengaSale');
 const Employee = require('./Employee');
 const PayrollEntry = require('./PayrollEntry');
 const EmployeeLeave = require('./EmployeeLeave');
+const Task = require('./Task');
 const ChatbotRule = require('./ChatbotRule');
 const InstagramLead = require('./InstagramLead');
 const InstagramMessage = require('./InstagramMessage');
@@ -119,6 +120,7 @@ Employee.hasMany(PayrollEntry, { foreignKey: 'employee_id', as: 'payroll' });
 PayrollEntry.belongsTo(Employee, { foreignKey: 'employee_id', as: 'employee' });
 Employee.hasMany(EmployeeLeave, { foreignKey: 'employee_id', as: 'leaves' });
 EmployeeLeave.belongsTo(Employee, { foreignKey: 'employee_id', as: 'employee' });
+Task.belongsTo(Employee, { foreignKey: 'employee_id', as: 'employee' });
 
 // Instagram
 InstagramLead.hasMany(InstagramMessage, { foreignKey: 'lead_id', as: 'messages' });
@@ -175,6 +177,7 @@ module.exports = {
   LehengaRentalInvoice,
   LehengaSale,
   Employee,
+  Task,
   PayrollEntry,
   EmployeeLeave,
   ChatbotRule,

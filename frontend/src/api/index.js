@@ -279,6 +279,15 @@ export const dayBookAPI = {
   deleteSecurityRefund: (id) => api.delete(`/daybook/security-refunds/${id}`),
 }
 
+export const taskAPI = {
+  employees: () => api.get('/tasks/employees'),
+  list: (params) => api.get('/tasks', { params }),
+  create: (data) => api.post('/tasks', data),
+  update: (id, data) => api.put(`/tasks/${id}`, data),
+  remove: (id) => api.delete(`/tasks/${id}`),
+  markSent: (ids) => api.post('/tasks/sent', { ids }),
+}
+
 export const employeeAPI = {
   getAll: (params) => api.get('/employees', { params }),
   get: (id, month) => api.get(`/employees/${id}`, { params: { month } }),

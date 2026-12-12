@@ -54,6 +54,7 @@ const Staff = lazy(() => import('./pages/staff/Staff'))
 const Roles = lazy(() => import('./pages/staff/Roles'))
 
 const Employees = lazy(() => import('./pages/salary/Employees'))
+const Tasks = lazy(() => import('./pages/tasks/Tasks'))
 const EmployeeDetail = lazy(() => import('./pages/salary/EmployeeDetail'))
 
 const SalesReport = lazy(() => import('./pages/reports/SalesReport'))
@@ -203,6 +204,7 @@ function App() {
           <Route path="accounting/fixed-assets" element={<FixedAssets />} />
 
           {/* Salary / Payroll — admins only */}
+          <Route path="tasks" element={<RoleRoute allowedRoles={['super_admin','admin','manager']}><Tasks /></RoleRoute>} />
           <Route path="salary" element={<RoleRoute allowedRoles={['super_admin','admin']}><Employees /></RoleRoute>} />
           <Route path="salary/:id" element={<RoleRoute allowedRoles={['super_admin','admin']}><EmployeeDetail /></RoleRoute>} />
 
