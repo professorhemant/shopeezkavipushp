@@ -7,7 +7,7 @@
 
 const { Op, QueryTypes } = require('sequelize');
 const {
-  sequelize, Sale, Payment, Expense, ExpenseCategory, FixedAsset, PayrollEntry,
+  sequelize, Sale, Payment, Expense, ExpenseCategory, FixedAsset, PayrollEntry, Settings, BridalBooking, DayBookSnapshot,
   DayBookBridalBooking, DayBookBridalDispatch, DayBookSecurityRefund, DayBookExpense,
 } = require('../models');
 
@@ -220,4 +220,138 @@ const monthRanges = (from, to) => {
   return out;
 };
 
-module.exports = { computeReceipts, computePnL, monthRanges, istToday, addDays };
+// ── Balance sheet ───────────────────────────────────────────────────
+// Figures the software cannot know (bank balance, loans, owner's capital...) are
+// typed in by the owner and kept in Settings. Nothing is invented: whatever is
+// not entered shows as zero and is reported as "not yet explained".
+const INPUT_KEY = 'balance_sheet_inputs';
+const INPUT_FIELDS = ['bank_balance', 'other_assets', 'loans', 'other_liabilities', 'capital', 'drawings'];
+
+const getInputs = async (firmId) => {
+  const row = await Settings.findOne({ where: { firm_id: firmId, key: INPUT_KEY } });
+  let saved = {};
+  try { saved = row?.value ? JSON.parse(row.value) : {}; } catch { saved = {}; }
+  const out = { books_start: saved.books_start || null };
+  INPUT_FIELDS.forEach((f) => { out[f] = num(saved[f]); });
+  return out;
+};
+
+const saveInputs = async (firmId, body) => {
+  const clean = {};
+  for (const f of INPUT_FIELDS) {
+    const v = Number(body[f] ?? 0);
+    if (!Number.isFinite(v) || v < 0 || v > 1e10) throw Object.assign(new Error(`Invalid amount for ${f}`), { status: 400 });
+    clean[f] = r2(v);
+  }
+  if (body.books_start) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.books_start)) throw Object.assign(new Error('Invalid start date'), { status: 400 });
+    clean.books_start = body.books_start;
+  }
+  const [row] = await Settings.findOrCreate({
+    where: { firm_id: firmId, key: INPUT_KEY },
+    defaults: { firm_id: firmId, key: INPUT_KEY, value: '{}', type: 'json', group: 'accounting' },
+  });
+  await row.update({ value: JSON.stringify(clean) });
+  return getInputs(firmId);
+};
+
+const computeBalanceSheet = async (firmId, asOf, { assumedCostPct = 0 } = {}) => {
+  const inputs = await getInputs(firmId);
+  const [recv, pay, inv, assets, snapshot, held, firstSale] = await Promise.all([
+    sequelize.query(
+      `SELECT COALESCE(SUM(balance),0) AS v FROM sales WHERE firm_id=:f AND status NOT IN ('cancelled','draft','returned') AND payment_status IN ('unpaid','partial')`,
+      { replacements: { f: firmId }, type: QueryTypes.SELECT }),
+    sequelize.query(
+      `SELECT COALESCE(SUM(balance),0) AS v FROM purchases WHERE firm_id=:f AND status NOT IN ('cancelled','draft') AND payment_status IN ('unpaid','partial')`,
+      { replacements: { f: firmId }, type: QueryTypes.SELECT }),
+    sequelize.query(
+      `SELECT COUNT(*) AS stocked,
+              COALESCE(SUM(CASE WHEN purchase_price > 0 THEN 1 ELSE 0 END),0) AS with_cost,
+              COALESCE(SUM(CASE WHEN purchase_price > 0 THEN stock * purchase_price ELSE 0 END),0) AS at_cost,
+              COALESCE(SUM(CASE WHEN purchase_price > 0 THEN 0 ELSE stock * sale_price END),0) AS uncovered_at_sale
+         FROM products WHERE firm_id=:f AND is_active=1 AND stock > 0`,
+      { replacements: { f: firmId }, type: QueryTypes.SELECT }),
+    FixedAsset.findAll({
+      where: { firm_id: firmId, is_active: true },
+      attributes: ['name', 'asset_type', 'purchase_price', 'depreciation_rate', 'purchase_date'], raw: true,
+    }),
+    DayBookSnapshot.findOne({ where: { date: { [Op.lte]: asOf } }, order: [['date', 'DESC']] }),
+    BridalBooking.sum('booking_amount', {
+      where: { firm_id: firmId, status: 'active', return_date: { [Op.gte]: asOf }, booking_amount: { [Op.gt]: 0 } },
+    }),
+    Sale.min('invoice_date', { where: { firm_id: firmId, status: 'confirmed' } }),
+  ]);
+
+  const asOfDate = new Date(`${asOf}T23:59:59Z`);
+  const schedule = assets.map((a) => {
+    const cost = num(a.purchase_price), rate = num(a.depreciation_rate);
+    let dep = 0;
+    if (cost > 0 && rate > 0 && a.purchase_date) {
+      const years = Math.max(0, (asOfDate - new Date(a.purchase_date)) / (365.25 * 86400000));
+      dep = Math.min(cost, cost * (rate / 100) * years);
+    }
+    return { name: a.name, category: a.asset_type || '', cost: r2(cost), accumulated_depreciation: r2(dep), net_value: r2(cost - dep) };
+  });
+  const fixed = schedule.reduce((s, a) => s + a.net_value, 0);
+
+  const i = inv[0];
+  const pct = Math.min(100, Math.max(0, num(assumedCostPct)));
+  const stockKnown = num(i.at_cost);
+  const stockEstimated = pct > 0 ? (num(i.uncovered_at_sale) * pct) / 100 : 0;
+  const stocked = parseInt(i.stocked) || 0;
+  const withCost = parseInt(i.with_cost) || 0;
+
+  const cashInHand = num(snapshot?.data?.net_cash);
+  const cashDate = snapshot ? String(snapshot.date).slice(0, 10) : null;
+  const receivables = num(recv[0].v);
+  const payables = num(pay[0].v);
+  const securityHeld = num(held);
+
+  const assetsList = [
+    { key: 'cash', label: 'Cash in hand', value: r2(cashInHand), note: cashDate ? `Day Book closing of ${cashDate}` : 'No saved Day Book yet' },
+    { key: 'bank', label: 'Bank balance', value: r2(inputs.bank_balance), note: inputs.bank_balance ? 'entered by you' : 'not entered', manual: true },
+    { key: 'receivables', label: 'Customers owe you (invoice balances)', value: r2(receivables) },
+    { key: 'stock', label: 'Stock at cost', value: r2(stockKnown + stockEstimated),
+      note: `cost known for ${stocked ? Math.round((withCost / stocked) * 100) : 100}% of items in stock${stockEstimated ? ', rest estimated' : ''}` },
+    { key: 'fixed', label: 'Fixed assets (after depreciation)', value: r2(fixed) },
+    { key: 'other', label: 'Other assets', value: r2(inputs.other_assets), note: inputs.other_assets ? 'entered by you' : 'not entered', manual: true },
+  ];
+  const liabList = [
+    { key: 'payables', label: 'Suppliers you owe (purchase balances)', value: r2(payables) },
+    { key: 'security', label: 'Advance / security held for active bridal bookings', value: r2(securityHeld) },
+    { key: 'loans', label: 'Loans', value: r2(inputs.loans), note: inputs.loans ? 'entered by you' : 'not entered', manual: true },
+    { key: 'other', label: 'Other liabilities', value: r2(inputs.other_liabilities), note: inputs.other_liabilities ? 'entered by you' : 'not entered', manual: true },
+  ];
+  const totalAssets = assetsList.reduce((s, a) => s + a.value, 0);
+  const totalLiabilities = liabList.reduce((s, a) => s + a.value, 0);
+
+  const booksStart = inputs.books_start || (firstSale ? String(firstSale).slice(0, 10) : asOf);
+  const pnl = await computePnL(firmId, booksStart <= asOf ? booksStart : asOf, asOf, { assumedCostPct });
+  const profit = pnl.net_profit;
+  const explained = inputs.capital + profit - inputs.drawings;
+  const netWorth = totalAssets - totalLiabilities;
+  const unexplained = netWorth - explained;
+
+  return {
+    as_of: asOf,
+    assets: assetsList,
+    total_assets: r2(totalAssets),
+    liabilities: liabList,
+    total_liabilities: r2(totalLiabilities),
+    fixed_assets: { schedule },
+    equity: {
+      capital: r2(inputs.capital),
+      profit_since_start: r2(profit),
+      drawings: r2(inputs.drawings),
+      unexplained: r2(unexplained),
+      total: r2(netWorth),
+      books_start: booksStart,
+    },
+    total_liabilities_equity: r2(totalLiabilities + netWorth),
+    inputs,
+    stock_cost_coverage_pct: stocked ? Math.round((withCost / stocked) * 100) : 100,
+    assumed_cost_pct: pct,
+  };
+};
+
+module.exports = { computeReceipts, computePnL, computeBalanceSheet, getInputs, saveInputs, monthRanges, istToday, addDays };

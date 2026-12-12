@@ -10,6 +10,8 @@ router.get('/receivables', accountingController.getReceivables);
 router.get('/payables', accountingController.getPayables);
 router.get('/profit-loss', accountingController.getProfitLoss);
 router.get('/balance-sheet', accountingController.getBalanceSheet);
+router.get('/balance-sheet-inputs', accountingController.getBalanceSheetInputs);
+router.put('/balance-sheet-inputs', accountingController.saveBalanceSheetInputs);
 
 // Expenses
 router.get('/expenses', accountingController.getExpenses);
