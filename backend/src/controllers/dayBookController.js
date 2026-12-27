@@ -96,7 +96,7 @@ const bridalDispatchHandlers = makeHandlers(DayBookBridalDispatch);
 // ─── Security Refunds ────────────────────────────────────────────
 const securityRefundHandlers = makeHandlers(DayBookSecurityRefund);
 
-// GET /daybook/security-due?from=&to= — security of the sets due back in these dates
+// GET /daybook/security-due?from=&to= — security refunded, and still to be refunded, in these dates
 const getSecurityDue = async (req, res, next) => {
   try {
     const { Op } = require('sequelize');
@@ -106,11 +106,9 @@ const getSecurityDue = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Choose a valid From and To date' });
     }
     const dispatches = await DayBookBridalDispatch.findAll({ where: { security_amount: { [Op.gt]: 0 } }, raw: true });
-    const since = dispatches.reduce((min, d) => (d.date < min ? d.date : min), '9999-12-31');
-    const refunds = dispatches.length
-      ? await DayBookSecurityRefund.findAll({ where: { date: { [Op.gte]: since } }, raw: true })
-      : [];
-    res.json({ success: true, data: summariseDue(matchRefunds(dispatches, refunds), from, to) });
+    const since = dispatches.reduce((min, d) => (d.date < min ? d.date : min), from);
+    const refunds = await DayBookSecurityRefund.findAll({ where: { date: { [Op.gte]: since } }, raw: true });
+    res.json({ success: true, data: summariseDue(matchRefunds(dispatches, refunds), refunds, from, to) });
   } catch (err) { next(err); }
 };
 

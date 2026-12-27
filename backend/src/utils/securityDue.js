@@ -31,18 +31,27 @@ const matchRefunds = (dispatches, refunds) => {
   return list;
 };
 
-/** Security of the sets due back between two dates (inclusive). */
-const summariseDue = (matched, from, to) => {
+/**
+ * For a period (inclusive): the refunds paid in it, by refund date, and the
+ * security still to be refunded for sets due back in it, by return date.
+ */
+const summariseDue = (matched, refunds, from, to) => {
+  const by = (k) => (a, b) => (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0);
   const rows = matched
-    .filter((d) => d.return_date && d.return_date >= from && d.return_date <= to)
-    .sort((a, b) => (a.return_date < b.return_date ? -1 : a.return_date > b.return_date ? 1 : 0));
-  const pending = rows.filter((d) => !d.refunded_on);
-  const done = rows.filter((d) => d.refunded_on);
+    .filter((d) => !d.refunded_on && d.return_date && d.return_date >= from && d.return_date <= to)
+    .sort(by('return_date'));
+  const paid = refunds
+    .filter((r) => r.date >= from && r.date <= to)
+    .sort(by('date'))
+    .map((r) => ({ id: r.id, date: r.date, slip_no: r.slip_no, customer_name: r.customer_name, amount: num(r.amount), payment_mode: r.payment_mode }));
   const sum = (l, k) => Math.round(l.reduce((s, d) => s + d[k], 0) * 100) / 100;
   return {
     from, to, rows,
-    to_refund: sum(pending, 'security'), to_refund_count: pending.length,
-    refunded: sum(done, 'refunded'), refunded_count: done.length,
+    to_refund: sum(rows, 'security'), to_refund_count: rows.length,
+    refund_rows: paid,
+    refunded: sum(paid, 'amount'), refunded_count: paid.length,
+    refunded_cash: sum(paid.filter((r) => r.payment_mode === 'cash'), 'amount'),
+    refunded_online: sum(paid.filter((r) => r.payment_mode !== 'cash'), 'amount'),
   };
 };
 
