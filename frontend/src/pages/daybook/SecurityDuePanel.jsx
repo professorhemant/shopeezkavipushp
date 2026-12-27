@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Edit2, Trash2 } from 'lucide-react'
 import { dayBookAPI } from '../../api'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 
@@ -15,18 +16,21 @@ function Table({ heads, rows, empty }) {
     <div className="overflow-auto max-h-96">
       <table className="w-full text-sm">
         <thead className="text-xs text-slate-500 uppercase sticky top-0 bg-white">
-          <tr>{heads.map((h, i) => <th key={i} className={`px-4 py-2 ${i === 3 ? 'text-right' : i === 4 ? 'text-center' : 'text-left'}`}>{h}</th>)}</tr>
+          <tr>{heads.map((h, i) => <th key={i} className={`px-4 py-2 ${i === 3 ? 'text-right' : i >= 4 ? 'text-center' : 'text-left'}`}>{h}</th>)}</tr>
         </thead>
         <tbody>
-          {rows.length ? rows : <tr><td colSpan={5} className="text-center px-4 py-5 text-slate-500 text-xs">{empty}</td></tr>}
+          {rows.length ? rows : <tr><td colSpan={heads.length} className="text-center px-4 py-5 text-slate-500 text-xs">{empty}</td></tr>}
         </tbody>
       </table>
     </div>
   )
 }
 
-/** Security refunded, and security still to be refunded, between two dates. */
-export default function SecurityDuePanel({ refreshKey, onRefund }) {
+/**
+ * Security refunded, and security still to be refunded, between two dates.
+ * canEditPast: without it, only today's refunds can be edited or deleted.
+ */
+export default function SecurityDuePanel({ refreshKey, onRefund, onEdit, onDelete, canEditPast }) {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(monthEnd())
   const [data, setData] = useState(null)
@@ -69,7 +73,7 @@ export default function SecurityDuePanel({ refreshKey, onRefund }) {
                 {entries(data.refunded_count)} · Cash: {formatCurrency(data.refunded_cash)} · Online: {formatCurrency(data.refunded_online)}
               </p>
             </div>
-            <Table heads={['Refund Date', 'Slip No.', 'Customer', 'Amount', 'Mode']} empty="No security was refunded in these dates."
+            <Table heads={['Refund Date', 'Slip No.', 'Customer', 'Amount', 'Mode', 'Actions']} empty="No security was refunded in these dates."
               rows={(data.refund_rows || []).map((r) => (
                 <tr key={r.id} className="border-b hover:bg-slate-50">
                   <td className="px-4 py-2 text-slate-700 whitespace-nowrap">{formatDate(r.date)}</td>
@@ -77,6 +81,14 @@ export default function SecurityDuePanel({ refreshKey, onRefund }) {
                   <td className="px-4 py-2 text-slate-700">{r.customer_name || '-'}</td>
                   <td className="px-4 py-2 text-right font-semibold text-slate-800">{formatCurrency(r.amount)}</td>
                   <td className="px-4 py-2 text-center text-slate-600">{r.payment_mode === 'cash' ? 'Cash' : 'Online'}</td>
+                  <td className="px-4 py-2">
+                    {(canEditPast || r.date === today) && (
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button onClick={() => onEdit(r)} title="Edit" aria-label="Edit" className="p-1 rounded hover:bg-amber-50 text-slate-400 hover:text-amber-600"><Edit2 className="h-4 w-4" /></button>
+                        <button onClick={() => onDelete(r)} title="Delete" aria-label="Delete" className="p-1 rounded hover:bg-red-50 text-slate-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                      </div>
+                    )}
+                  </td>
                 </tr>
               ))} />
           </section>

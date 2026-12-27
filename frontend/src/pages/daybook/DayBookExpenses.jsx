@@ -3,7 +3,7 @@ import { Edit2, Trash2, X, ShoppingCart, RotateCcw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { dayBookAPI } from '../../api'
 import useAuthStore from '../../store/authStore'
-import { formatCurrency } from '../../utils/formatters'
+import { formatCurrency, formatDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 import SecurityDuePanel from './SecurityDuePanel'
 
@@ -83,7 +83,7 @@ export default function DayBookExpenses() {
 
   const startEdit = (type, row) => {
     if (type === 'refund') {
-      setForm({ slip_no: row.slip_no || '', customer_name: row.customer_name || '', amount: row.amount, payment_mode: row.payment_mode })
+      setForm({ date: row.date, slip_no: row.slip_no || '', customer_name: row.customer_name || '', amount: row.amount, payment_mode: row.payment_mode })
     } else {
       setForm({ expense_type: row.expense_type, category: row.category || '', description: row.description || '', amount: row.amount, payment_mode: row.payment_mode })
     }
@@ -94,10 +94,12 @@ export default function DayBookExpenses() {
     e.preventDefault()
     if (!form.amount) return toast.error('Amount is required')
     setSaving(true)
+    // An edited refund keeps its own date; it may be from another day than the one on the page
+    const refund = { ...form, date: form.date || date }
     try {
       if (activeCard === 'refund') {
-        if (editId) await dayBookAPI.updateSecurityRefund(editId, { ...form, date })
-        else await dayBookAPI.createSecurityRefund({ ...form, date })
+        if (editId) await dayBookAPI.updateSecurityRefund(editId, refund)
+        else await dayBookAPI.createSecurityRefund(refund)
       } else {
         if (editId) await dayBookAPI.updateExpense(editId, { ...form, date })
         else await dayBookAPI.createExpense({ ...form, date })
@@ -108,14 +110,17 @@ export default function DayBookExpenses() {
     finally { setSaving(false) }
   }
 
-  const handleDelete = async (type, id) => {
-    if (!window.confirm('Delete this entry?')) return
+  const handleDelete = async (type, id, question = 'Delete this entry?') => {
+    if (!window.confirm(question)) return
     try {
       if (type === 'refund') await dayBookAPI.deleteSecurityRefund(id)
       else await dayBookAPI.deleteExpense(id)
       toast.success('Deleted'); load(); setRefundVersion(v => v + 1)
     } catch { toast.error('Failed to delete') }
   }
+
+  const deleteRefund = (r) => handleDelete('refund', r.id,
+    `Delete the security refund of ${formatCurrency(r.amount)}${r.customer_name ? ` to ${r.customer_name}` : ''}${r.slip_no ? ` (slip ${r.slip_no})` : ''} dated ${formatDate(r.date)}?`)
 
   const byType = (type) => type === 'refund' ? refunds : expenses.filter(e => e.expense_type === type)
   const total = (rows) => rows.reduce((a, r) => a + parseFloat(r.amount || 0), 0)
@@ -156,11 +161,12 @@ export default function DayBookExpenses() {
         })}
       </div>
 
-      <SecurityDuePanel refreshKey={refundVersion} onRefund={openRefundFor} />
+      <SecurityDuePanel refreshKey={refundVersion} onRefund={openRefundFor} canEditPast={canViewHistory}
+        onEdit={(r) => startEdit('refund', r)} onDelete={deleteRefund} />
 
       {/* Modal */}
       {activeCard && activeCardDef && (
-        <Modal title={`Add ${activeCardDef.label}`} color={activeCardDef.color} onClose={closeModal}>
+        <Modal title={`${editId ? 'Edit' : 'Add'} ${activeCardDef.label}${editId && form.date ? ` — ${formatDate(form.date)}` : ''}`} color={activeCardDef.color} onClose={closeModal}>
           <form onSubmit={handleSubmit} className="space-y-3">
             {activeCard === 'routine' && (
               <div>
