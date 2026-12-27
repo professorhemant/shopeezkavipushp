@@ -1,6 +1,7 @@
 'use strict';
 
 const { DayBookSale, DayBookBridalBooking, DayBookBridalDispatch, DayBookExpense, DayBookSecurityRefund, DayBookConfig, DayBookSnapshot, Payment } = require('../models');
+const { matchRefunds, summariseDue } = require('../utils/securityDue');
 
 const today = () => new Date().toISOString().split('T')[0];
 
@@ -94,6 +95,24 @@ const bridalDispatchHandlers = makeHandlers(DayBookBridalDispatch);
 
 // ─── Security Refunds ────────────────────────────────────────────
 const securityRefundHandlers = makeHandlers(DayBookSecurityRefund);
+
+// GET /daybook/security-due?from=&to= — security of the sets due back in these dates
+const getSecurityDue = async (req, res, next) => {
+  try {
+    const { Op } = require('sequelize');
+    const { from, to } = req.query;
+    const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !Number.isNaN(Date.parse(d));
+    if (!isDate(from) || !isDate(to) || from > to) {
+      return res.status(400).json({ success: false, message: 'Choose a valid From and To date' });
+    }
+    const dispatches = await DayBookBridalDispatch.findAll({ where: { security_amount: { [Op.gt]: 0 } }, raw: true });
+    const since = dispatches.reduce((min, d) => (d.date < min ? d.date : min), '9999-12-31');
+    const refunds = dispatches.length
+      ? await DayBookSecurityRefund.findAll({ where: { date: { [Op.gte]: since } }, raw: true })
+      : [];
+    res.json({ success: true, data: summariseDue(matchRefunds(dispatches, refunds), from, to) });
+  } catch (err) { next(err); }
+};
 
 // ─── Expenses ────────────────────────────────────────────────────
 const getExpenses = async (req, res, next) => {
@@ -257,6 +276,7 @@ const listSnapshots = async (req, res, next) => {
 };
 
 module.exports = {
+  getSecurityDue,
   // Sales
   getSales: salesHandlers.getAll,
   createSale: salesHandlers.create,

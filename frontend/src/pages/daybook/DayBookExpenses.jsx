@@ -5,6 +5,7 @@ import { dayBookAPI } from '../../api'
 import useAuthStore from '../../store/authStore'
 import { formatCurrency } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import SecurityDuePanel from './SecurityDuePanel'
 
 const today = () => new Date().toISOString().split('T')[0]
 const ROUTINE_CATEGORIES = ['Milk', 'Polythin', 'Stationery', 'Phynol', 'Pocha', 'Spray Paint', 'Nail Paint Remover', 'Others']
@@ -51,6 +52,7 @@ export default function DayBookExpenses() {
   const [form, setForm] = useState({})
   const [editId, setEditId] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [refundVersion, setRefundVersion] = useState(0) // reloads the security-due panel after a change
 
   const load = async () => {
     setLoading(true)
@@ -73,6 +75,10 @@ export default function DayBookExpenses() {
   }
 
   const openModal = (type) => { setForm(emptyForm(type)); setEditId(null); setActiveCard(type) }
+  const openRefundFor = (due) => {
+    setForm({ ...emptyForm('refund'), slip_no: due.slip_no || '', customer_name: due.customer_name || '', amount: due.security })
+    setEditId(null); setActiveCard('refund')
+  }
   const closeModal = () => { setActiveCard(null); setEditId(null); setForm({}) }
 
   const startEdit = (type, row) => {
@@ -97,7 +103,7 @@ export default function DayBookExpenses() {
         else await dayBookAPI.createExpense({ ...form, date })
       }
       toast.success(editId ? 'Updated' : 'Added')
-      closeModal(); load()
+      closeModal(); load(); setRefundVersion(v => v + 1)
     } catch { toast.error('Failed to save') }
     finally { setSaving(false) }
   }
@@ -107,7 +113,7 @@ export default function DayBookExpenses() {
     try {
       if (type === 'refund') await dayBookAPI.deleteSecurityRefund(id)
       else await dayBookAPI.deleteExpense(id)
-      toast.success('Deleted'); load()
+      toast.success('Deleted'); load(); setRefundVersion(v => v + 1)
     } catch { toast.error('Failed to delete') }
   }
 
@@ -149,6 +155,8 @@ export default function DayBookExpenses() {
           )
         })}
       </div>
+
+      <SecurityDuePanel refreshKey={refundVersion} onRefund={openRefundFor} />
 
       {/* Modal */}
       {activeCard && activeCardDef && (

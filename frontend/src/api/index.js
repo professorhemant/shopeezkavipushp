@@ -274,6 +274,7 @@ export const dayBookAPI = {
   updateExpense: (id, data) => api.put(`/daybook/expenses/${id}`, data),
   deleteExpense: (id) => api.delete(`/daybook/expenses/${id}`),
   getSecurityRefunds: (date) => api.get('/daybook/security-refunds', { params: { date } }),
+  getSecurityDue: (from, to) => api.get('/daybook/security-due', { params: { from, to } }),
   createSecurityRefund: (data) => api.post('/daybook/security-refunds', data),
   updateSecurityRefund: (id, data) => api.put(`/daybook/security-refunds/${id}`, data),
   deleteSecurityRefund: (id) => api.delete(`/daybook/security-refunds/${id}`),

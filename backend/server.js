@@ -72,6 +72,10 @@ async function startServer() {
       "ALTER TABLE firms MODIFY COLUMN phone VARCHAR(50) NULL",
       // Customer name on security refund entries (Day Book → Expenses).
       "ALTER TABLE daybook_security_refunds ADD COLUMN customer_name VARCHAR(150) NULL",
+      // Security taken at dispatch and when it is due back (Day Book → Expenses → Security to be Refunded).
+      "ALTER TABLE daybook_bridal_dispatch ADD COLUMN customer_name VARCHAR(150) NULL",
+      "ALTER TABLE daybook_bridal_dispatch ADD COLUMN security_amount DECIMAL(12,2) NULL",
+      "ALTER TABLE daybook_bridal_dispatch ADD COLUMN return_date DATE NULL",
       // Invoice counter and prefix for auto-numbering (firms table must have these columns).
       "ALTER TABLE firms ADD COLUMN invoice_counter INT NOT NULL DEFAULT 0",
       "ALTER TABLE firms ADD COLUMN invoice_prefix VARCHAR(20) NOT NULL DEFAULT 'INV'",

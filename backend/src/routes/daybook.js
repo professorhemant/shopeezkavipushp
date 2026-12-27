@@ -42,6 +42,7 @@ router.put('/expenses/:id', c.updateExpense);
 router.delete('/expenses/:id', c.deleteExpense);
 
 // Security Refunds
+router.get('/security-due', c.getSecurityDue);
 router.get('/security-refunds', c.getSecurityRefunds);
 router.post('/security-refunds', c.createSecurityRefund);
 router.put('/security-refunds/:id', c.updateSecurityRefund);
