@@ -1,3 +1,4 @@
+import { up } from '../../utils/money'
 import { useEffect, useState, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -458,7 +459,7 @@ export default function Dashboard() {
                   <tr key={i} className="hover:bg-slate-50 transition-colors">
                     <td className="px-4 py-2"><ImgPlaceholder /></td>
                     <td className="px-4 py-2 text-slate-700 text-xs font-medium">{p.name || p.product_name || '-'}</td>
-                    <td className="px-4 py-2 text-right text-slate-600 text-xs">{(p.sale_price || p.sell_price || 0).toFixed(1)}</td>
+                    <td className="px-4 py-2 text-right text-slate-600 text-xs">{up(p.sale_price || p.sell_price)}</td>
                     <td className="px-4 py-2 text-right text-slate-600 text-xs">{p.sold_qty || p.total_qty || 0}</td>
                   </tr>
                 ))}
@@ -497,7 +498,7 @@ export default function Dashboard() {
                   <tr key={i} className="hover:bg-slate-50 transition-colors">
                     <td className="px-4 py-2"><ImgPlaceholder /></td>
                     <td className="px-4 py-2 text-slate-700 text-xs font-medium">{p.name || p.product_name || '-'}</td>
-                    <td className="px-4 py-2 text-right text-slate-600 text-xs">{(p.sale_price || p.sell_price || 0).toFixed(2)}</td>
+                    <td className="px-4 py-2 text-right text-slate-600 text-xs">{up(p.sale_price || p.sell_price)}</td>
                     <td className="px-4 py-2 text-right text-slate-600 text-xs">{p.sold_qty || p.total_qty || 0}</td>
                   </tr>
                 ))}

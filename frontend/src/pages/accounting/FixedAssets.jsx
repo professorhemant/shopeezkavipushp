@@ -1,3 +1,4 @@
+import { up } from '../../utils/money'
 import { useEffect, useState, useCallback } from 'react'
 import { Plus, Building2, Trash2, Edit2 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -32,7 +33,7 @@ export default function FixedAssets() {
     } else {
       dep = (c / y) * elapsedYears
     }
-    return Math.min(c, Math.max(0, dep)).toFixed(2)
+    return String(up(Math.min(c, Math.max(0, dep))))
   }, [])
 
   const fetchAssets = () => {
@@ -204,7 +205,7 @@ export default function FixedAssets() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Purchase Cost (₹) *</label>
-                  <input type="number" step="0.01" value={form.purchase_cost} onChange={(e) => updateForm({ purchase_cost: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+                  <input type="number" step="any" data-money value={form.purchase_cost} onChange={(e) => updateForm({ purchase_cost: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Useful Life (Years)</label>
@@ -222,7 +223,7 @@ export default function FixedAssets() {
                     Accumulated Depreciation (₹)
                     <span className="ml-2 text-amber-600 font-normal">{depManual ? '(manual)' : '(auto-calculated)'}</span>
                   </label>
-                  <input type="number" step="0.01" value={form.accumulated_depreciation}
+                  <input type="number" step="any" data-money value={form.accumulated_depreciation}
                     onChange={(e) => { setDepManual(true); setForm((p) => ({ ...p, accumulated_depreciation: e.target.value })) }}
                     placeholder="Auto-calculated from purchase date & useful life"
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 bg-amber-50/40" />

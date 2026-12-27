@@ -414,8 +414,8 @@ export default function BridalBookings() {
 
         {/* Amounts + customer */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-          <div><label className={lbl}>Bridal Set Rent (₹)</label><input type="number" step="0.01" min="0" value={form.bridal_set_rent} onChange={e => setField('bridal_set_rent', e.target.value)} placeholder="Auto-filled / manual" className={inp} /></div>
-          <div><label className={lbl}>Booking Amount (₹)</label><input type="number" step="0.01" min="0" value={form.booking_amount} onChange={e => setField('booking_amount', e.target.value)} placeholder="Advance paid by customer" className={inp} /></div>
+          <div><label className={lbl}>Bridal Set Rent (₹)</label><input type="number" step="any" data-money min="0" value={form.bridal_set_rent} onChange={e => setField('bridal_set_rent', e.target.value)} placeholder="Auto-filled / manual" className={inp} /></div>
+          <div><label className={lbl}>Booking Amount (₹)</label><input type="number" step="any" data-money min="0" value={form.booking_amount} onChange={e => setField('booking_amount', e.target.value)} placeholder="Advance paid by customer" className={inp} /></div>
           <div>
             <label className={lbl}>Payment Mode</label>
             <select value={form.payment_mode} onChange={e => setField('payment_mode', e.target.value)} className={inp}>

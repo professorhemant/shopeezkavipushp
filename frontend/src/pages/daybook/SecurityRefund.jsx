@@ -76,8 +76,8 @@ export default function SecurityRefund() {
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Amount (₹) *</label>
-              <input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                placeholder="0.00" required
+              <input type="number" step="any" data-money value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                placeholder="0" required
                 className="border border-slate-200 rounded-lg px-3 py-2 text-sm w-36 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
             </div>
             <div>

@@ -1,3 +1,4 @@
+import { up } from '../../utils/money'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Search, Trash2, Users, Phone, ChevronLeft, ChevronRight, MessageCircle, X, Send, Clock, Loader2, Wallet, Pencil } from 'lucide-react'
@@ -95,7 +96,7 @@ export default function Customers() {
 
   const openCollect = (c) => {
     setCollectCust(c)
-    setCollectAmt(parseFloat(c.outstanding_balance || 0).toFixed(2))
+    setCollectAmt(String(up(c.outstanding_balance)))
     setCollectMode('cash')
     setCollectRef('')
   }
@@ -311,7 +312,7 @@ export default function Customers() {
                           className="w-full text-left px-3 py-2 text-sm hover:bg-amber-50 border-b border-slate-50 last:border-0">
                           <span className="font-medium text-slate-800">{c.name}</span>
                           {c.phone && <span className="text-slate-400 ml-2 text-xs">{c.phone}</span>}
-                          {parseFloat(c.outstanding_balance) > 0 && <span className="float-right text-red-500 text-xs font-semibold">₹{parseFloat(c.outstanding_balance).toFixed(2)}</span>}
+                          {up(c.outstanding_balance) > 0 && <span className="float-right text-red-500 text-xs font-semibold">₹{up(c.outstanding_balance)}</span>}
                         </button>
                       ))}
                     </div>
@@ -347,15 +348,15 @@ export default function Customers() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Credit Limit (₹)</label>
-                  <input type="number" value={form.credit_limit} onChange={(e) => setForm({ ...form, credit_limit: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+                  <input type="number" step="any" data-money value={form.credit_limit} onChange={(e) => setForm({ ...form, credit_limit: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                 </div>
                 <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
                       {editing ? 'Previous Balance (₹)' : 'Opening Balance (₹)'}
                     </label>
-                    <input type="number" value={form.opening_balance} onChange={(e) => setForm({ ...form, opening_balance: e.target.value })} className="w-full bg-orange-50 border border-orange-300 rounded-lg px-3 py-2 text-sm font-semibold text-orange-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+                    <input type="number" step="any" data-money value={form.opening_balance} onChange={(e) => setForm({ ...form, opening_balance: e.target.value })} className="w-full bg-orange-50 border border-orange-300 rounded-lg px-3 py-2 text-sm font-semibold text-orange-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                     {editing && parseFloat(editingOutstanding || 0) !== parseFloat(form.opening_balance || 0) && (
-                      <p className="text-[11px] text-slate-400 mt-1">Total outstanding incl. unpaid invoices: ₹{editingOutstanding.toFixed(2)}</p>
+                      <p className="text-[11px] text-slate-400 mt-1">Total outstanding incl. unpaid invoices: ₹{up(editingOutstanding)}</p>
                     )}
                   </div>
               </div>
@@ -480,7 +481,7 @@ export default function Customers() {
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Amount Collected (₹) *</label>
                 <input
-                  type="number" min="0.01" step="0.01" required
+                  type="number" min="1" step="any" data-money required
                   value={collectAmt}
                   onChange={(e) => setCollectAmt(e.target.value)}
                   className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500"

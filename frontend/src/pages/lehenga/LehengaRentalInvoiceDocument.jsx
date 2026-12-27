@@ -149,7 +149,7 @@ const LehengaRentalInvoiceDocument = forwardRef(function LehengaRentalInvoiceDoc
             <span>Security to be Paid on Pickup</span>
             {editableSecurity ? (
               <span className="flex items-center gap-1">₹
-                <input type="number" min="0" value={inv?.security ?? ''} onChange={e => onSecurityChange?.(e.target.value)} placeholder="0"
+                <input type="number" step="any" data-money min="0" value={inv?.security ?? ''} onChange={e => onSecurityChange?.(e.target.value)} placeholder="0"
                   className="border border-red-200 rounded px-2 py-1 text-sm w-24 text-right focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
               </span>
             ) : (

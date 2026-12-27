@@ -13,7 +13,7 @@ const RENTAL_INVOICE_PREFIX = { booking: 'LBK', pickup: 'LPK', final: 'LFN' };
 const SALE_INVOICE_PREFIX = 'LS';
 const AVAILABLE_FOR = ['rental', 'sale', 'both'];
 
-const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const { up, down, splitGst } = require('../utils/money');
 const num = (v) => (v === '' || v == null ? 0 : (parseFloat(v) || 0));
 const nullableNum = (v) => (v === '' || v == null ? null : (parseFloat(v) || 0));
 const today = () => new Date().toISOString().split('T')[0];
@@ -516,20 +516,19 @@ const deleteRentalInvoice = async (req, res, next) => {
  */
 const computeSaleTotals = (body) => {
   const quantity = Math.max(1, parseInt(body.quantity, 10) || 1);
-  const unit_price = Math.max(0, num(body.unit_price));
-  const discount = Math.max(0, num(body.discount));
+  const unit_price = Math.max(0, up(body.unit_price));
+  const discount = Math.max(0, down(body.discount));
   const gst_rate = body.gst_rate === '' || body.gst_rate == null ? 5 : Math.max(0, num(body.gst_rate));
 
-  const taxable_value = round2(Math.max(0, unit_price * quantity - discount));
+  const taxable_value = Math.max(0, unit_price * quantity - discount);
   // Intra-state sale: the rate splits evenly into CGST + SGST.
-  const half = round2((taxable_value * gst_rate) / 200);
-  const total = round2(taxable_value + half * 2);
-  const amount_paid = Math.max(0, num(body.amount_paid));
+  const { cgst: half, total } = splitGst(taxable_value, gst_rate);
+  const amount_paid = Math.max(0, up(body.amount_paid));
 
   return {
     quantity, unit_price, discount, gst_rate, taxable_value,
     cgst: half, sgst: half, total, amount_paid,
-    balance: round2(total - amount_paid),
+    balance: total - amount_paid,
   };
 };
 

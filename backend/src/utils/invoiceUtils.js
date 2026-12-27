@@ -2,6 +2,7 @@
 
 const PDFDocument = require('pdfkit');
 const path = require('path');
+const { up } = require('./money');
 const LOGO_PATH = path.join(__dirname, '../assets/logo.png');
 
 const generateInvoiceNumber = (prefix = 'INV', counter = 1, year = null) => {
@@ -11,8 +12,13 @@ const generateInvoiceNumber = (prefix = 'INV', counter = 1, year = null) => {
 };
 
 const formatCurrency = (amount, symbol = '₹') => {
-  const num = parseFloat(amount) || 0;
-  return `${symbol}${num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${symbol}${up(amount).toLocaleString('en-IN')}`;
+};
+
+/** An item's amounts in whole rupees; the base is what is left of the total after GST. */
+const wholeItem = (item) => {
+  const cgst = up(item.cgst); const sgst = up(item.sgst); const igst = up(item.igst);
+  return { cgst, sgst, igst, taxable: up(item.total) - cgst - sgst - igst };
 };
 
 const numberToWords = (num) => {
@@ -149,26 +155,21 @@ const generatePDF = (sale, firm, items) => {
 
         if (item) {
           doc.fillColor('#111').fontSize(7.5).font('Helvetica');
-          // Total Amt = taxable_amount, the ex-tax base the row was booked on.
-          // Print the GST stored against the item rather than re-deriving it —
-          // the old back-calculation treated taxable_amount as still tax-inclusive
-          // and so disagreed with the CGST/SGST in the summary below.
-          const totalAmt  = parseFloat(item.taxable_amount || 0);
+          // Total Amt is the ex-tax base; GST is the amount stored against the item.
+          const { taxable: totalAmt, cgst: cgstRow, sgst: sgstRow } = wholeItem(item);
           const taxRate   = parseFloat(item.tax_rate || 0);
-          const cgstRow   = parseFloat(item.cgst || 0);
-          const sgstRow   = parseFloat(item.sgst || 0);
           const vals = [
             { key: 'no',      v: String(idx + 1) },
             { key: 'name',    v: item.product_name || '' },
-            { key: 'mrp',     v: item.mrp ? parseFloat(item.mrp).toFixed(2) : 'N/A' },
+            { key: 'mrp',     v: item.mrp ? String(up(item.mrp)) : 'N/A' },
             { key: 'qty',     v: String(parseFloat(item.quantity || 0)) },
-            { key: 'price',   v: parseFloat(item.unit_price || 0).toFixed(2) },
-            { key: 'disc',    v: parseFloat(item.discount_amount || 0).toFixed(2) },
-            { key: 'taxable', v: totalAmt.toFixed(1) },
+            { key: 'price',   v: String(up(item.unit_price)) },
+            { key: 'disc',    v: String(up(item.discount_amount)) },
+            { key: 'taxable', v: String(totalAmt) },
             { key: 'gst',     v: taxRate.toFixed(1) },
-            { key: 'cgst',    v: cgstRow.toFixed(2) },
-            { key: 'sgst',    v: sgstRow.toFixed(2) },
-            { key: 'amount',  v: totalAmt.toFixed(2) },  // same as Total Amt
+            { key: 'cgst',    v: String(cgstRow) },
+            { key: 'sgst',    v: String(sgstRow) },
+            { key: 'amount',  v: String(totalAmt) },  // same as Total Amt
           ];
           vals.forEach((vd) => {
             const col = cols.find((c) => c.key === vd.key);
@@ -183,12 +184,12 @@ const generatePDF = (sale, firm, items) => {
 
       // Totals row
       const totalQty     = safeItems.reduce((s, i) => s + parseFloat(i.quantity       || 0), 0);
-      const totalMRP     = safeItems.reduce((s, i) => s + parseFloat(i.mrp            || 0), 0);
-      const totalTaxable = safeItems.reduce((s, i) => s + parseFloat(i.taxable_amount || 0), 0);
+      const totalMRP     = safeItems.reduce((s, i) => s + up(i.mrp), 0);
+      const totalTaxable = safeItems.reduce((s, i) => s + wholeItem(i).taxable, 0);
       // Sum the GST booked against each item, so this row agrees with the item
       // rows above it and the CGST/SGST in the summary below.
-      const totalCGST    = safeItems.reduce((s, i) => s + parseFloat(i.cgst || 0), 0);
-      const totalSGST    = safeItems.reduce((s, i) => s + parseFloat(i.sgst || 0), 0);
+      const totalCGST    = safeItems.reduce((s, i) => s + wholeItem(i).cgst, 0);
+      const totalSGST    = safeItems.reduce((s, i) => s + wholeItem(i).sgst, 0);
       const totalAmount  = totalTaxable; // Amount = Total Amt (tax inclusive, nothing added on top)
 
       doc.rect(ML, ry, CW, ROW_H).fill('#E8E8E8');
@@ -198,12 +199,12 @@ const generatePDF = (sale, firm, items) => {
         doc.text(val, col.x + 2, ry + 4, { width: col.w - 4, align: col.align, lineBreak: false });
       };
       tc('name',    'Total');
-      tc('mrp',     totalMRP.toFixed(2));
+      tc('mrp',     String(totalMRP));
       tc('qty',     String(totalQty));
-      tc('taxable', totalTaxable.toFixed(1));
-      tc('cgst',    totalCGST.toFixed(2));
-      tc('sgst',    totalSGST.toFixed(2));
-      tc('amount',  totalAmount.toFixed(2));
+      tc('taxable', String(totalTaxable));
+      tc('cgst',    String(totalCGST));
+      tc('sgst',    String(totalSGST));
+      tc('amount',  String(totalAmount));
       ry += ROW_H;
 
       // Table outer border
@@ -257,16 +258,16 @@ const generatePDF = (sale, firm, items) => {
       // the discount taken off. It previously read sale.subtotal, the pre-discount
       // figure, so a discounted invoice printed the undiscounted amount and then
       // showed the difference as an unpaid balance.
-      const grandTot = parseFloat(sale.total || 0);
-      const discountAmt = parseFloat(sale.discount_amount || 0);
+      const grandTot = up(sale.total);
       // Use the GST the sale was booked with. This used to re-derive it as
       // ta * (tr/2) / (100 + tr), but taxable_amount is already the ex-tax base,
       // so that backed the tax out a second time and under-reported CGST/SGST.
-      const cgstAmt  = parseFloat(sale.cgst || 0);
-      const sgstAmt  = parseFloat(sale.sgst || 0);
-      const igstAmt  = parseFloat(sale.igst || 0);
-      const taxAmt   = cgstAmt + sgstAmt + igstAmt;
-      const roundOff = Math.round(grandTot) - grandTot;
+      // Taken from the item rows, so the summary always agrees with the table above.
+      const cgstAmt  = totalCGST;
+      const sgstAmt  = totalSGST;
+      const taxAmt   = cgstAmt + sgstAmt + safeItems.reduce((s, i) => s + wholeItem(i).igst, 0);
+      const points   = parseInt(sale.points_redeemed || 0);
+      const discountAmt = up(sale.discount_amount) > 0 ? totalTaxable + taxAmt - grandTot - points : 0;
 
       let sy = botY;
       const sumLW = sumW * 0.58;
@@ -285,42 +286,41 @@ const generatePDF = (sale, firm, items) => {
         sy += rowH;
       };
 
-      drawSumRow('Sub Total',  parseFloat(sale.subtotal || 0).toFixed(0));
-      drawSumRow('Total Tax',  taxAmt.toFixed(0));
-      drawSumRow('CGST',       cgstAmt.toFixed(0));
-      drawSumRow('SGST',       sgstAmt.toFixed(0));
+      drawSumRow('Sub Total',  grandTot + discountAmt + points - taxAmt);
+      drawSumRow('Total Tax',  taxAmt);
+      drawSumRow('CGST',       cgstAmt);
+      drawSumRow('SGST',       sgstAmt);
       // Shown only when there is one, so the customer can see why Grand Total is
       // lower than Sub Total + Tax.
-      if (discountAmt > 0) drawSumRow('Discount', `-${discountAmt.toFixed(0)}`, false, false, '#16a34a');
+      if (discountAmt > 0) drawSumRow('Discount', `-${discountAmt}`, false, false, '#16a34a');
       const ptRedeemedSum = parseInt(sale.points_redeemed || 0);
       if (ptRedeemedSum > 0) drawSumRow('Points Redeemed', `-${ptRedeemedSum}`, false, false, '#d97706');
-      drawSumRow('Round Off',  roundOff.toFixed(1));
 
       // Bold line before Grand Total
       doc.moveTo(sumX, sy).lineTo(sumX + sumW, sy).lineWidth(1).strokeColor('#333333').stroke();
       sy += 4;
-      drawSumRow('Grand Total', grandTot.toFixed(0), true, true);
+      drawSumRow('Grand Total', grandTot, true, true);
 
       // Previous / outstanding balance from customer opening balance
-      const prevBal = parseFloat(sale.previous_balance || 0);
+      const prevBal = up(sale.previous_balance);
       if (prevBal > 0) {
-        drawSumRow('Prev. Balance', prevBal.toFixed(0), false, false, '#ea580c');
-        drawSumRow('Net Payable', (grandTot + prevBal).toFixed(0), true, false, '#c2410c');
+        drawSumRow('Prev. Balance', prevBal, false, false, '#ea580c');
+        drawSumRow('Net Payable', grandTot + prevBal, true, false, '#c2410c');
       }
 
       // Paid / Balance rows — recalculate against the new inclusive Grand Total
-      const paidAmt      = parseFloat(sale.paid_amount || 0);
+      const paidAmt      = up(sale.paid_amount);
       const effectiveBal = prevBal > 0
         ? (grandTot + prevBal - paidAmt)
         : Math.max(0, grandTot - paidAmt);
       if (effectiveBal > 0 || prevBal > 0) {
-        drawSumRow('Paid', paidAmt.toFixed(0), false, false, '#16a34a');
-        drawSumRow('Unpaid Balance', effectiveBal.toFixed(0), true, false, '#dc2626');
+        drawSumRow('Paid', paidAmt, false, false, '#16a34a');
+        drawSumRow('Unpaid Balance', effectiveBal, true, false, '#dc2626');
       }
 
       // Amount in words (italic, small, teal)
       doc.fillColor(TEAL).fontSize(7.5).font('Helvetica-Oblique')
-         .text(numberToWords(Math.round(grandTot)), sumX, sy + 2, { width: sumW });
+         .text(numberToWords(grandTot), sumX, sy + 2, { width: sumW });
 
       // ── LOYALTY POINTS STRIP ───────────────────────────────────────
       const ptEarned   = parseInt(sale.points_awarded  || 0);

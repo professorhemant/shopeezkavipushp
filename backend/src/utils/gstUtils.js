@@ -1,12 +1,14 @@
 'use strict';
 
+const { up, splitGst } = require('./money');
+
 /**
  * GST Rates available in India
  */
 const GST_RATES = [0, 5, 12, 18, 28];
 
 /**
- * Calculate GST breakdown for a given amount and rate
+ * Calculate GST breakdown, in whole rupees, for a given amount and rate
  *
  * @param {number} amount       - Base amount (before or after tax, depending on is_inclusive)
  * @param {number} rate         - GST rate (e.g. 18 for 18%)
@@ -15,41 +17,10 @@ const GST_RATES = [0, 5, 12, 18, 28];
  * @returns {{ taxableAmount, cgst, sgst, igst, totalTax, total }}
  */
 const calculateGST = (amount, rate, isInclusive = false, isInterstate = false) => {
-  amount = parseFloat(amount) || 0;
-  rate = parseFloat(rate) || 0;
-
-  let taxableAmount;
-
-  if (isInclusive) {
-    // Back-calculate taxable amount from tax-inclusive amount
-    taxableAmount = amount / (1 + rate / 100);
-  } else {
-    taxableAmount = amount;
-  }
-
-  const totalTaxAmount = taxableAmount * (rate / 100);
-
-  let cgst = 0;
-  let sgst = 0;
-  let igst = 0;
-
-  if (isInterstate) {
-    igst = totalTaxAmount;
-  } else {
-    cgst = totalTaxAmount / 2;
-    sgst = totalTaxAmount / 2;
-  }
-
-  const total = taxableAmount + totalTaxAmount;
-
+  const g = splitGst(amount, rate, isInclusive, isInterstate);
   return {
-    taxableAmount: parseFloat(taxableAmount.toFixed(2)),
-    cgst: parseFloat(cgst.toFixed(2)),
-    sgst: parseFloat(sgst.toFixed(2)),
-    igst: parseFloat(igst.toFixed(2)),
-    totalTax: parseFloat(totalTaxAmount.toFixed(2)),
-    total: parseFloat(total.toFixed(2)),
-    rate,
+    taxableAmount: g.taxable, cgst: g.cgst, sgst: g.sgst, igst: g.igst, totalTax: g.tax, total: g.total,
+    rate: parseFloat(rate) || 0,
     isInterstate,
     isInclusive,
   };
@@ -70,7 +41,7 @@ const getGSTRates = () => GST_RATES;
 const calculateTCS = (amount, rate) => {
   amount = parseFloat(amount) || 0;
   rate = parseFloat(rate) || 0;
-  return parseFloat((amount * (rate / 100)).toFixed(2));
+  return up(amount * (rate / 100));
 };
 
 /**
@@ -82,7 +53,7 @@ const calculateTCS = (amount, rate) => {
 const calculateTDS = (amount, rate) => {
   amount = parseFloat(amount) || 0;
   rate = parseFloat(rate) || 0;
-  return parseFloat((amount * (rate / 100)).toFixed(2));
+  return up(amount * (rate / 100));
 };
 
 /**

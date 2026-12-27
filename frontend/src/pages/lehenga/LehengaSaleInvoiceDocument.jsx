@@ -1,3 +1,4 @@
+import { up, down, splitGst } from '../../utils/money'
 import { forwardRef } from 'react'
 import { formatCurrency } from '../../utils/formatters'
 import InvoiceLetterhead from '../../components/InvoiceLetterhead'
@@ -14,22 +15,19 @@ export const fmtDate = (d) => {
  * server recomputes the identical formula on save, so the printed bill, the
  * saved row and the preview can never disagree.
  */
-const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100
-
 export const computeSaleTotals = (src) => {
   const quantity = Math.max(1, parseInt(src?.quantity, 10) || 1)
-  const unitPrice = Math.max(0, parseFloat(src?.unit_price) || 0)
-  const discount = Math.max(0, parseFloat(src?.discount) || 0)
+  const unitPrice = Math.max(0, up(src?.unit_price))
+  const discount = Math.max(0, down(src?.discount))
   const gstRate = src?.gst_rate === '' || src?.gst_rate == null ? 5 : Math.max(0, parseFloat(src.gst_rate) || 0)
 
-  const gross = round2(unitPrice * quantity)
-  const taxable = round2(Math.max(0, gross - discount))
+  const gross = unitPrice * quantity
+  const taxable = Math.max(0, gross - discount)
   // Intra-state sale: the rate splits evenly into CGST + SGST (rate/200 each)
-  const half = round2((taxable * gstRate) / 200)
-  const total = round2(taxable + half * 2)
-  const paid = Math.max(0, parseFloat(src?.amount_paid) || 0)
+  const { cgst: half, total } = splitGst(taxable, gstRate)
+  const paid = Math.max(0, up(src?.amount_paid))
 
-  return { quantity, unitPrice, discount, gstRate, gross, taxable, cgst: half, sgst: half, total, paid, balance: round2(total - paid) }
+  return { quantity, unitPrice, discount, gstRate, gross, taxable, cgst: half, sgst: half, total, paid, balance: total - paid }
 }
 
 export const TERMS = [

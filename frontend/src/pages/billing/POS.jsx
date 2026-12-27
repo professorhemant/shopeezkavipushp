@@ -1,3 +1,4 @@
+import { up, splitGst } from '../../utils/money'
 import { useEffect, useState, useCallback } from 'react'
 import {
   Search, Plus, Minus, Trash2, ShoppingCart, CreditCard,
@@ -18,9 +19,8 @@ const PAYMENT_MODES = [
 const CASH_DENOMS = [100, 200, 500, 1000, 2000]
 
 function calcCartItem(item) {
-  const taxable = item.price * item.qty
-  const taxAmt = (taxable * (item.tax_rate || 0)) / 100
-  return { ...item, total: taxable + taxAmt, tax_amount: taxAmt }
+  const { tax, total } = splitGst(item.price * item.qty, item.tax_rate)
+  return { ...item, total, tax_amount: tax }
 }
 
 export default function POS() {
@@ -68,7 +68,7 @@ export default function POS() {
       }
       return [...prev, calcCartItem({
         product: product.id, product_name: product.name,
-        price: parseFloat(product.sale_price || 0), qty: 1,
+        price: up(product.sale_price), qty: 1,
         tax_rate: product.tax_rate || 0, unit: product.unit_symbol || 'pcs',
       })]
     })
@@ -259,7 +259,7 @@ export default function POS() {
               </div>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs">₹</span>
-                <input type="number" value={cashGiven || ''} onChange={(e) => setCashGiven(parseFloat(e.target.value) || 0)}
+                <input type="number" step="any" data-money value={cashGiven || ''} onChange={(e) => setCashGiven(parseFloat(e.target.value) || 0)}
                   placeholder="Cash given"
                   className="w-full pl-6 pr-3 py-1.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
               </div>

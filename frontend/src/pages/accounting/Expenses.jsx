@@ -170,7 +170,7 @@ export default function Expenses() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Amount (₹) *</label>
-                  <input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+                  <input type="number" step="any" data-money value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Category *</label>

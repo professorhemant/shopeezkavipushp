@@ -187,10 +187,10 @@ export default function Settings() {
 👤 Dear Customer Name,
 
 *Items Purchased:*
-  • Gold Ring × 1 — ₹4,500.00
+  • Gold Ring × 1 — ₹4,500
 ━━━━━━━━━━━━━━━━
-💰 *Grand Total: ₹4,500.00*
-🔴 *Balance Due: ₹3,500.00*
+💰 *Grand Total: ₹4,500*
+🔴 *Balance Due: ₹3,500*
 ━━━━━━━━━━━━━━━━
 💳 *Payment Options:*
 ${s.payment_upi_id ? `📱 *UPI ID 1:* ${s.payment_upi_id}\n   GPay / PhonePe / Paytm\n   👉 Pay now: upi://pay?pa=${s.payment_upi_id}&am=3500.00\n` : ''}${s.payment_upi_id_2 ? `📱 *UPI ID 2:* ${s.payment_upi_id_2}\n   👉 Pay now: upi://pay?pa=${s.payment_upi_id_2}&am=3500.00\n` : ''}${s.payment_bank_account ? `🏦 *Bank Transfer:*\n   A/C: ${s.payment_bank_account}\n   IFSC: ${s.payment_bank_ifsc || '—'}\n   Bank: ${s.payment_bank_name || '—'}\n   Name: ${s.payment_bank_holder || '—'}\n` : ''}

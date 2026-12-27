@@ -1,3 +1,4 @@
+import { up } from '../../utils/money'
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -411,15 +412,15 @@ function ImportModal({ onClose, onSuccess }) {
                           <td className="px-3 py-1.5 font-mono text-slate-500">{row.barcode || '-'}</td>
                           <td className="px-3 py-1.5 text-slate-700">
                             {row.sale_price > 0
-                              ? `₹${row.sale_price}`
+                              ? `₹${up(row.sale_price)}`
                               : imgPrice
                                 ? <span className="text-blue-600 font-medium">₹{imgPrice} <span className="text-xs text-blue-400">(img)</span></span>
                                 : <span className="text-gray-300">—</span>}
                           </td>
-                          <td className="px-3 py-1.5 text-slate-600">{row.purchase_price > 0 ? `₹${row.purchase_price}` : <span className="text-gray-300">—</span>}</td>
+                          <td className="px-3 py-1.5 text-slate-600">{row.purchase_price > 0 ? `₹${up(row.purchase_price)}` : <span className="text-gray-300">—</span>}</td>
                           <td className="px-3 py-1.5 text-slate-700">
                             {row.mrp > 0
-                              ? `₹${row.mrp}`
+                              ? `₹${up(row.mrp)}`
                               : imgPrice
                                 ? <span className="text-blue-600 font-medium">₹{imgPrice} <span className="text-xs text-blue-400">(img)</span></span>
                                 : <span className="text-gray-300">—</span>}
@@ -566,7 +567,7 @@ function PriceUpdateModal({ products, onClose, onSuccess }) {
                       <tr key={product.id} className="border-t border-slate-100 hover:bg-slate-50">
                         <td className="px-3 py-2 font-medium text-slate-800 truncate max-w-[180px]">{product.name}</td>
                         <td className="px-3 py-2 font-mono text-slate-500">{product.barcode}</td>
-                        <td className="px-3 py-2 text-right text-green-600 font-bold">₹{price}</td>
+                        <td className="px-3 py-2 text-right text-green-600 font-bold">₹{up(price)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -663,7 +664,7 @@ function buildTSPL(name, barcodeText, price, qty, tpl) {
   if (!tpl) tpl = DEFAULT_LABEL_TEMPLATE
   const safeName = String(name).replace(/"/g, "'").substring(0, 22)
   const safeCode = String(barcodeText).replace(/"/g, "'")
-  const priceStr = `Rs.${parseFloat(price).toFixed(0)}`
+  const priceStr = `Rs.${up(price)}`
   // SET TEAR ON advances the last printed label to the tear position instead of
   // leaving it held under the print head — fixes the "prints one less" symptom
   // on gap-sensing thermal printers. Only affects the raw TSPL print path.
@@ -697,7 +698,7 @@ function LabelDesignerModal({ onClose, product, onSaved }) {
 
   // Real product data — never sample data
   const realName    = product?.name    || '—'
-  const realPrice   = `Rs.${parseFloat(product?.sell_price || product?.sale_price || product?.mrp || 0).toFixed(0)}`
+  const realPrice   = `Rs.${up(product?.sell_price || product?.sale_price || product?.mrp)}`
   const realBarcode = product?.barcode || product?.sku || ''
   const realBarcodeImg = useMemo(() => realBarcode ? generateThermalBarcodeDataUrl(realBarcode) : null, [realBarcode])
 
@@ -986,7 +987,7 @@ function PrintBarcodesModal({ products, selectedIds, onClose }) {
   )
   const previewBarcode   = previewProduct?.barcode || previewProduct?.sku || 'SAMPLE'
   const previewName      = previewProduct?.name || 'Product Name'
-  const previewPrice     = parseFloat(previewProduct?.sale_price || previewProduct?.sell_price || previewProduct?.mrp || 0).toFixed(0)
+  const previewPrice     = up(previewProduct?.sale_price || previewProduct?.sell_price || previewProduct?.mrp)
   const previewBarcodeUrl = useMemo(() => generateThermalBarcodeDataUrl(previewBarcode), [previewBarcode])
 
   // Load label template from DB on open
@@ -1175,7 +1176,7 @@ bBQusfbKqlGg61r07k8bA4M=
           doc.setFontSize(8)
           doc.setFont('helvetica', 'normal')
           doc.setTextColor(0, 0, 0)
-          doc.text(`Rs.${r.price.toFixed(0)}`, x + cardW - 2, textY, { align: 'right' })
+          doc.text(`Rs.${up(r.price)}`, x + cardW - 2, textY, { align: 'right' })
         }
         cy += nameH
       }
@@ -1238,7 +1239,7 @@ bBQusfbKqlGg61r07k8bA4M=
       if (showPrice) {
         ctx.font = '12px Arial, sans-serif'
         ctx.fillStyle = '#000000'
-        const priceText = `Rs.${price.toFixed(0)}`
+        const priceText = `Rs.${up(price)}`
         const pw = ctx.measureText(priceText).width
         ctx.fillText(priceText, cx + cw - pw - 2, 15)
       }
@@ -1817,14 +1818,14 @@ export default function Products() {
         'HSN Code': p.hsn_code || '',
         'Category': p.category?.name || p.Category?.name || '',
         'Brand': p.brand?.name || p.Brand?.name || '',
-        'Purchase Price (₹)': parseFloat(p.purchase_price || 0),
-        'Selling Price (₹)': parseFloat(p.sell_price || p.selling_price || 0),
+        'Purchase Price (₹)': up(p.purchase_price),
+        'Selling Price (₹)': up(p.sell_price || p.selling_price),
         'MRP (₹)': parseFloat(p.mrp || 0),
         'Tax Type': p.tax_type || '',
         'Tax Rate (%)': parseFloat(p.tax_rate || 0),
         'Current Stock': parseFloat(p.stock || 0),
         'Min Stock': parseFloat(p.min_stock || 0),
-        'Stock Value (₹)': parseFloat((p.stock || 0) * (p.purchase_price || 0)).toFixed(2),
+        'Stock Value (₹)': up((p.stock || 0) * (p.purchase_price || 0)),
         'Track Inventory': p.track_inventory ? 'Yes' : 'No',
         'Status': p.is_active ? 'Active' : 'Archived',
       }))

@@ -4,6 +4,7 @@ const { Op, fn, col, literal } = require('sequelize');
 const { Sale, SaleItem, Customer, Product, Payment, Firm, sequelize } = require('../models');
 const { generateInvoiceNumber, generatePDF } = require('../utils/invoiceUtils');
 const { calculateGST } = require('../utils/gstUtils');
+const { up, down } = require('../utils/money');
 const { calculatePoints, expiryDate, isExpired, MIN_REDEEM, POINT_VALUE } = require('../utils/loyaltyPoints');
 const { LoyaltyTransaction } = require('../models');
 
@@ -143,8 +144,8 @@ const create = async (req, res, next) => {
       }
 
       const qty = parseFloat(item.quantity);
-      const rate = parseFloat(item.rate || item.unit_price || product?.sale_price || 0);
-      const itemDiscount = parseFloat(item.discount_amount || 0);
+      const rate = up(item.rate || item.unit_price || product?.sale_price || 0);
+      const itemDiscount = down(item.discount_amount);
       const taxRate = parseFloat(item.tax_rate || product?.tax_rate || 0);
       // Prices are GST-inclusive: an item marked 2150 is what the customer pays,
       // and CGST/SGST are back-calculated out of it. All three billing screens
@@ -189,7 +190,7 @@ const create = async (req, res, next) => {
       }
     }
 
-    const discountAmt = parseFloat(discount_amount || 0);
+    const discountAmt = down(discount_amount);
     const taxTotal = totalCGST + totalSGST + totalIGST;
     let grandTotal = subtotal + taxTotal - discountAmt;
 
@@ -207,7 +208,7 @@ const create = async (req, res, next) => {
     } else if (payment && parseFloat(payment.amount || 0) > 0) {
       paymentRecords = [payment];
     }
-    const paidAmount = paymentRecords.reduce((s, p) => s + parseFloat(p.amount || 0), 0);
+    const paidAmount = paymentRecords.reduce((s, p) => s + up(p.amount), 0);
     const primaryMode = paymentRecords.length > 1 ? 'split' : (paymentRecords[0]?.mode || 'cash');
 
     // directPayment / balance computed AFTER redemption adjusts grandTotal (see below)
@@ -261,7 +262,7 @@ const create = async (req, res, next) => {
           },
           transaction: t,
         }) || 0;
-        previousBalance = parseFloat(customer.opening_balance || 0) + parseFloat(prevSalesBalance || 0);
+        previousBalance = up(parseFloat(customer.opening_balance || 0) + parseFloat(prevSalesBalance || 0));
 
         // Validate and clamp loyalty redemption against actual balance
         if (pointsRedeemedFinal > 0) {
@@ -272,7 +273,7 @@ const create = async (req, res, next) => {
           } else {
             pointsRedeemedFinal = Math.min(pointsRedeemedFinal, availablePoints);
             const pointsDiscount = pointsRedeemedFinal * POINT_VALUE;
-            grandTotal = Math.max(0, parseFloat((grandTotal - pointsDiscount).toFixed(2)));
+            grandTotal = Math.max(0, up(grandTotal - pointsDiscount));
           }
         }
       }
@@ -335,7 +336,7 @@ const create = async (req, res, next) => {
         sale_id: sale.id,
         customer_id: linkedCustomerId,
         payment_date: invoice_date || new Date(),
-        amount: parseFloat(p.amount),
+        amount: up(p.amount),
         payment_mode: p.mode || 'cash',
         reference_no: p.reference_no || null,
         bank_name: p.bank_name || null,
@@ -364,10 +365,10 @@ const create = async (req, res, next) => {
         if (remaining <= 0) break;
         const oldBal = parseFloat(oldSale.balance);
         const apply = Math.min(remaining, oldBal);
-        const newBal = parseFloat((oldBal - apply).toFixed(2));
+        const newBal = up(oldBal - apply);
         await oldSale.update({
           balance: newBal,
-          paid_amount: parseFloat((parseFloat(oldSale.paid_amount) + apply).toFixed(2)),
+          paid_amount: up(parseFloat(oldSale.paid_amount) + apply),
           payment_status: newBal <= 0 ? 'paid' : 'partial',
         }, { transaction: t });
         remaining -= apply;
@@ -376,7 +377,7 @@ const create = async (req, res, next) => {
       // 2. Reduce opening_balance with any remaining excess
       if (remaining > 0) {
         const openingBal = parseFloat(customer.opening_balance || 0);
-        const newOpeningBal = Math.max(0, parseFloat((openingBal - remaining).toFixed(2)));
+        const newOpeningBal = Math.max(0, up(openingBal - remaining));
         await customer.update({ opening_balance: newOpeningBal }, { transaction: t });
       }
     }
@@ -390,7 +391,7 @@ const create = async (req, res, next) => {
       const afterRedeem = Math.max(0, prevBalance - pointsRedeemedFinal);
       const newBalance = afterRedeem + pointsAwarded;
       const newExpiry = expiryDate(new Date());
-      const newLifetimeSpend = parseFloat((parseFloat(customer.lifetime_spend || 0) + (subtotal + taxTotal - discountAmt)).toFixed(2));
+      const newLifetimeSpend = up(parseFloat(customer.lifetime_spend || 0) + (subtotal + taxTotal - discountAmt));
 
       await customer.update({
         loyalty_points: newBalance,
@@ -510,8 +511,8 @@ const update = async (req, res, next) => {
       }
 
       const qty = parseFloat(item.quantity);
-      const rate = parseFloat(item.rate || item.unit_price || product?.sale_price || 0);
-      const itemDiscount = parseFloat(item.discount_amount || 0);
+      const rate = up(item.rate || item.unit_price || product?.sale_price || 0);
+      const itemDiscount = down(item.discount_amount);
       const taxRate = parseFloat(item.tax_rate || product?.tax_rate || 0);
       const isInclusive = item.is_tax_inclusive !== false; // GST-inclusive, as in create()
 
@@ -557,7 +558,7 @@ const update = async (req, res, next) => {
       await SaleItem.create({ sale_id: sale.id, ...item }, { transaction: t });
     }
 
-    const discountAmt = parseFloat(discount_amount || 0);
+    const discountAmt = down(discount_amount);
     const taxTotal = totalCGST + totalSGST + totalIGST;
     const grandTotal = subtotal + taxTotal - discountAmt;
 
@@ -566,8 +567,8 @@ const update = async (req, res, next) => {
       where: { sale_id: sale.id, reference_type: 'sale' },
       transaction: t,
     }) || 0;
-    const directPayment = Math.min(parseFloat(paidAmount), grandTotal);
-    const balance = Math.max(0, parseFloat((grandTotal - directPayment).toFixed(2)));
+    const directPayment = Math.min(up(paidAmount), grandTotal);
+    const balance = Math.max(0, grandTotal - directPayment);
 
     // 5. Outstanding carried in from elsewhere, excluding this invoice.
     const nextCustomerId = customer_id !== undefined ? (customer_id || null) : sale.customer_id;
@@ -590,7 +591,7 @@ const update = async (req, res, next) => {
           },
           transaction: t,
         }) || 0;
-        previousBalance = parseFloat(customer.opening_balance || 0) + parseFloat(prevSalesBalance || 0);
+        previousBalance = up(parseFloat(customer.opening_balance || 0) + parseFloat(prevSalesBalance || 0));
       }
     } else {
       customerName = req.body.customer_name || 'Walk-in';
@@ -693,7 +694,7 @@ const createReturn = async (req, res, next) => {
       const saleItem = sale.items.find((i) => i.id === ri.sale_item_id || i.product_id === ri.product_id);
       if (!saleItem) continue;
       const returnQty = parseFloat(ri.quantity || saleItem.quantity);
-      const itemTotal = parseFloat(saleItem.unit_price) * returnQty;
+      const itemTotal = up(parseFloat(saleItem.unit_price) * returnQty);
       returnTotal += itemTotal;
 
       // Restore stock
@@ -730,7 +731,7 @@ const addPayment = async (req, res, next) => {
     if (!sale) { await t.rollback(); return res.status(404).json({ success: false, message: 'Sale not found.' }); }
 
     const { amount, payment_mode, reference_no, payment_date, notes } = req.body;
-    const payAmt = parseFloat(amount);
+    const payAmt = up(amount);
     if (!payAmt || payAmt <= 0) { await t.rollback(); return res.status(400).json({ success: false, message: 'Valid amount is required.' }); }
 
     const payment = await Payment.create({
@@ -746,8 +747,8 @@ const addPayment = async (req, res, next) => {
       created_by: req.userId,
     }, { transaction: t });
 
-    const newPaid = parseFloat(sale.paid_amount || 0) + payAmt;
-    const newBalance = Math.max(0, parseFloat(sale.total) - newPaid);
+    const newPaid = up(parseFloat(sale.paid_amount || 0) + payAmt);
+    const newBalance = Math.max(0, up(parseFloat(sale.total) - newPaid));
     const paymentStatus = newBalance <= 0 ? 'paid' : newPaid > 0 ? 'partial' : 'unpaid';
 
     await sale.update({ paid_amount: newPaid, balance: newBalance, payment_status: paymentStatus }, { transaction: t });

@@ -366,7 +366,7 @@ export default function BridalInventory() {
               </div>
               <div className="col-span-2"><label className={lbl}>Name *</label><input value={form.name} onChange={e => setForm(f => ({...f, name: e.target.value}))} className={inp} placeholder="Item name" required /></div>
               <div><label className={lbl}>Category</label><input value={form.category} onChange={e => setForm(f => ({...f, category: e.target.value}))} className={inp} placeholder="e.g. Kundan" /></div>
-              <div><label className={lbl}>Rental Price (₹)</label><input type="number" step="0.01" min="0" value={form.rental_price} onChange={e => setForm(f => ({...f, rental_price: e.target.value}))} className={inp} placeholder="0.00" /></div>
+              <div><label className={lbl}>Rental Price (₹)</label><input type="number" step="any" data-money min="0" value={form.rental_price} onChange={e => setForm(f => ({...f, rental_price: e.target.value}))} className={inp} placeholder="0" /></div>
               <div><label className={lbl}>Stock</label><input type="number" min="0" value={form.stock} onChange={e => setForm(f => ({...f, stock: e.target.value}))} className={inp} placeholder="1" /></div>
               <div className="col-span-2"><label className={lbl}>Location</label><input value={form.location} onChange={e => setForm(f => ({...f, location: e.target.value}))} className={inp} placeholder="e.g. Rack A, Shelf 2" /></div>
               <div className="col-span-2"><label className={lbl}>Description</label><textarea value={form.description} onChange={e => setForm(f => ({...f, description: e.target.value}))} className={inp} rows={2} /></div>

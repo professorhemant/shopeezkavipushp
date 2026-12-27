@@ -222,15 +222,15 @@ export default function LehengaSale() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div><label className={lbl}>Sale Date</label><input type="date" value={form.sale_date} onChange={e => setField('sale_date', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Quantity</label><input type="number" min="1" value={form.quantity} onChange={e => setField('quantity', e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Sale Price / pc (₹) *</label><input type="number" step="0.01" min="0" value={form.unit_price} onChange={e => setField('unit_price', e.target.value)} placeholder="0.00" className={inp} /></div>
-          <div><label className={lbl}>Discount (₹)</label><input type="number" step="0.01" min="0" value={form.discount} onChange={e => setField('discount', e.target.value)} placeholder="0.00" className={inp} /></div>
+          <div><label className={lbl}>Sale Price / pc (₹) *</label><input type="number" step="any" data-money min="0" value={form.unit_price} onChange={e => setField('unit_price', e.target.value)} placeholder="0" className={inp} /></div>
+          <div><label className={lbl}>Discount (₹)</label><input type="number" step="any" data-money min="0" value={form.discount} onChange={e => setField('discount', e.target.value)} placeholder="0" className={inp} /></div>
           <div>
             <label className={lbl}>GST Rate (%)</label>
             <select value={form.gst_rate} onChange={e => setField('gst_rate', e.target.value)} className={inp}>
               {GST_RATES.map(r => <option key={r} value={String(r)}>{r}%</option>)}
             </select>
           </div>
-          <div><label className={lbl}>Amount Paid (₹)</label><input type="number" step="0.01" min="0" value={form.amount_paid} onChange={e => setField('amount_paid', e.target.value)} placeholder="0.00" className={inp} /></div>
+          <div><label className={lbl}>Amount Paid (₹)</label><input type="number" step="any" data-money min="0" value={form.amount_paid} onChange={e => setField('amount_paid', e.target.value)} placeholder="0" className={inp} /></div>
           <div>
             <label className={lbl}>Payment Mode</label>
             <select value={form.payment_mode} onChange={e => setField('payment_mode', e.target.value)} className={inp}>

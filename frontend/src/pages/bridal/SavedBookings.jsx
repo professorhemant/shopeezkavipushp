@@ -162,8 +162,8 @@ function DetailModal({ booking, onClose, onSaved, onDelete }) {
           <div><label className={lbl}>Stylist</label><input value={form.stylist} onChange={e => set('stylist', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Pickup</label><input type="date" value={form.pickup_date} onChange={e => set('pickup_date', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Return</label><input type="date" value={form.return_date} onChange={e => set('return_date', e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Bridal Set Rent (₹)</label><input type="number" step="0.01" value={form.bridal_set_rent} onChange={e => set('bridal_set_rent', e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Booking Amount (₹)</label><input type="number" step="0.01" value={form.booking_amount} onChange={e => set('booking_amount', e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>Bridal Set Rent (₹)</label><input type="number" step="any" data-money value={form.bridal_set_rent} onChange={e => set('bridal_set_rent', e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>Booking Amount (₹)</label><input type="number" step="any" data-money value={form.booking_amount} onChange={e => set('booking_amount', e.target.value)} className={inp} /></div>
           <div className="col-span-2"><label className={lbl}>Customization</label><textarea value={form.customization} onChange={e => set('customization', e.target.value)} rows={2} className={inp} /></div>
         </div>
 

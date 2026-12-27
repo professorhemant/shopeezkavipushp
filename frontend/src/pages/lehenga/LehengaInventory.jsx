@@ -392,9 +392,9 @@ export default function LehengaInventory() {
                 </select>
               </div>
 
-              <div><label className={lbl}>Rental Price (₹)</label><input type="number" step="0.01" min="0" value={form.rental_price} onChange={e => setForm(f => ({...f, rental_price: e.target.value}))} className={inp} placeholder="0.00" /></div>
-              <div><label className={lbl}>Sale Price (₹)</label><input type="number" step="0.01" min="0" value={form.sale_price} onChange={e => setForm(f => ({...f, sale_price: e.target.value}))} className={inp} placeholder="0.00" /></div>
-              <div><label className={lbl}>Cost Price (₹)</label><input type="number" step="0.01" min="0" value={form.cost_price} onChange={e => setForm(f => ({...f, cost_price: e.target.value}))} className={inp} placeholder="0.00" /></div>
+              <div><label className={lbl}>Rental Price (₹)</label><input type="number" step="any" data-money min="0" value={form.rental_price} onChange={e => setForm(f => ({...f, rental_price: e.target.value}))} className={inp} placeholder="0" /></div>
+              <div><label className={lbl}>Sale Price (₹)</label><input type="number" step="any" data-money min="0" value={form.sale_price} onChange={e => setForm(f => ({...f, sale_price: e.target.value}))} className={inp} placeholder="0" /></div>
+              <div><label className={lbl}>Cost Price (₹)</label><input type="number" step="any" data-money min="0" value={form.cost_price} onChange={e => setForm(f => ({...f, cost_price: e.target.value}))} className={inp} placeholder="0" /></div>
 
               <div><label className={lbl}>Stock</label><input type="number" min="0" value={form.stock} onChange={e => setForm(f => ({...f, stock: e.target.value}))} className={inp} placeholder="1" /></div>
               <div className="col-span-2"><label className={lbl}>Location</label><input value={form.location} onChange={e => setForm(f => ({...f, location: e.target.value}))} className={inp} placeholder="e.g. Rack C, Shelf 1" /></div>

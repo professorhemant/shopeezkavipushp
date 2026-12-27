@@ -1,3 +1,4 @@
+import { up } from '../../utils/money'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Gift, Users, TrendingUp, AlertTriangle, IndianRupee, Search, Plus, Minus } from 'lucide-react'
@@ -150,7 +151,7 @@ export default function LoyaltyDashboard() {
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${cfg.bg} ${cfg.text} ${cfg.border}`}>{cfg.label}</span>
                       </td>
-                      <td className="px-4 py-3 text-slate-300 text-xs">₹{parseFloat(c.lifetime_spend || 0).toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-3 text-slate-300 text-xs">₹{up(c.lifetime_spend).toLocaleString('en-IN')}</td>
                       <td className="px-4 py-3 text-right">
                         <button onClick={() => setAdjustModal(c)}
                           className="text-xs px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-white">

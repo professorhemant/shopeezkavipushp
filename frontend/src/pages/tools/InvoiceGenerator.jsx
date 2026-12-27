@@ -1,3 +1,4 @@
+import { up, splitGst } from '../../utils/money'
 import { useState } from 'react'
 import { Plus, Trash2, Download, FileText } from 'lucide-react'
 import { formatCurrency } from '../../utils/formatters'
@@ -32,9 +33,8 @@ export default function InvoiceGenerator() {
     const qty = parseFloat(item.qty) || 0
     const price = parseFloat(item.unit_price) || 0
     const gstRate = parseFloat(item.gst_rate) || 0
-    const taxable = qty * price
-    const gst = taxable * (gstRate / 100)
-    return { taxable, gst, total: taxable + gst }
+    const { taxable, tax, total } = splitGst(qty * up(price), gstRate)
+    return { taxable, gst: tax, total }
   }
 
   const totals = items.reduce((acc, item) => {
@@ -117,7 +117,7 @@ export default function InvoiceGenerator() {
                     <input type="number" value={item.qty} onChange={(e) => updateItem(i, 'qty', e.target.value)} className="w-16 text-right border-0 focus:outline-none focus:bg-amber-50 rounded px-1 py-0.5" />
                   </td>
                   <td className="px-3 py-2">
-                    <input type="number" step="0.01" value={item.unit_price} onChange={(e) => updateItem(i, 'unit_price', e.target.value)} className="w-24 text-right border-0 focus:outline-none focus:bg-amber-50 rounded px-1 py-0.5" />
+                    <input type="number" step="any" data-money value={item.unit_price} onChange={(e) => updateItem(i, 'unit_price', e.target.value)} className="w-24 text-right border-0 focus:outline-none focus:bg-amber-50 rounded px-1 py-0.5" />
                   </td>
                   <td className="px-3 py-2">
                     <select value={item.gst_rate} onChange={(e) => updateItem(i, 'gst_rate', Number(e.target.value))} className="border-0 focus:outline-none text-sm bg-transparent">

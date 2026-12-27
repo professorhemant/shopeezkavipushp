@@ -6,6 +6,7 @@ const {
   Sale, SaleItem, Firm, Settings,
 } = require('../models');
 const { sendWhatsAppMessage } = require('../utils/whatsapp');
+const { up } = require('../utils/money');
 
 // ── Message formatter ────────────────────────────────────────────
 const formatInvoiceMessage = (sale, items, firm, settings) => {
@@ -16,13 +17,13 @@ const formatInvoiceMessage = (sale, items, firm, settings) => {
   const itemLines = (items || []).map((item) => {
     const name  = item.product_name || 'Item';
     const qty   = item.quantity || 1;
-    const price = parseFloat(item.total || 0).toFixed(2);
+    const price = up(item.total);
     return `  • ${name} × ${qty} — ₹${price}`;
   }).join('\n') || '  • (no items)';
 
-  const total   = parseFloat(sale.total || sale.grand_total || 0).toFixed(2);
-  const paid    = parseFloat(sale.paid_amount || 0);
-  const balance = parseFloat(sale.balance || 0);
+  const total   = up(sale.total || sale.grand_total);
+  const paid    = up(sale.paid_amount);
+  const balance = up(sale.balance);
 
   const upiId      = settings.payment_upi_id      || '';
   const upiId2     = settings.payment_upi_id_2    || '';
@@ -33,7 +34,7 @@ const formatInvoiceMessage = (sale, items, firm, settings) => {
   const firmName   = firm.name || settings.business_name || 'Kavipushp Jewels';
 
   // Amount to pay (balance if partial, else full total)
-  const payAmount = balance > 0 ? balance.toFixed(2) : total;
+  const payAmount = balance > 0 ? balance : total;
 
   // Build payment section
   let paymentSection = '';
@@ -77,7 +78,7 @@ const formatInvoiceMessage = (sale, items, firm, settings) => {
 ${itemLines}
 ━━━━━━━━━━━━━━━━
 💰 *Grand Total: ₹${total}*
-${paid > 0 ? `✅ *Paid: ₹${paid.toFixed(2)}*\n` : ''}${balance > 0 ? `🔴 *Balance Due: ₹${balance.toFixed(2)}*` : `✅ *Fully Paid*`}${paymentSection}
+${paid > 0 ? `✅ *Paid: ₹${paid}*\n` : ''}${balance > 0 ? `🔴 *Balance Due: ₹${balance}*` : `✅ *Fully Paid*`}${paymentSection}
 Thank you for shopping with us! 🙏${firmPhone}`;
 };
 

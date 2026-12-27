@@ -1,5 +1,6 @@
 'use strict';
 
+const { up } = require('../utils/money');
 const { Op, fn, col, literal } = require('sequelize');
 const { Customer, Sale, Payment, sequelize } = require('../models');
 
@@ -323,7 +324,7 @@ const collectPayment = async (req, res, next) => {
     const customer = await Customer.findOne({ where: { id: req.params.id, firm_id: req.firmId }, transaction: t });
     if (!customer) { await t.rollback(); return res.status(404).json({ success: false, message: 'Customer not found.' }); }
 
-    const amount = parseFloat(req.body.amount) || 0;
+    const amount = up(req.body.amount);
     if (amount <= 0) { await t.rollback(); return res.status(400).json({ success: false, message: 'Amount must be greater than 0.' }); }
 
     let remaining = amount;
@@ -332,7 +333,7 @@ const collectPayment = async (req, res, next) => {
     const openingBal = parseFloat(customer.opening_balance || 0);
     if (openingBal > 0 && remaining > 0) {
       const reduce = Math.min(remaining, openingBal);
-      await customer.update({ opening_balance: parseFloat((openingBal - reduce).toFixed(2)) }, { transaction: t });
+      await customer.update({ opening_balance: up(openingBal - reduce) }, { transaction: t });
       remaining = parseFloat((remaining - reduce).toFixed(2));
     }
 
@@ -347,15 +348,15 @@ const collectPayment = async (req, res, next) => {
         if (remaining <= 0) break;
         const saleBalance = parseFloat(sale.balance || 0);
         const payAmt = parseFloat(Math.min(remaining, saleBalance).toFixed(2));
-        const newPaid = parseFloat((parseFloat(sale.paid_amount || 0) + payAmt).toFixed(2));
-        const newBalance = parseFloat((saleBalance - payAmt).toFixed(2));
+        const newPaid = up(parseFloat(sale.paid_amount || 0) + payAmt);
+        const newBalance = up(saleBalance - payAmt);
         await sale.update({ paid_amount: newPaid, balance: newBalance, payment_status: newBalance <= 0 ? 'paid' : 'partial' }, { transaction: t });
         remaining = parseFloat((remaining - payAmt).toFixed(2));
       }
     }
 
     // 3. Record the payment
-    const applied = parseFloat((amount - remaining).toFixed(2));
+    const applied = up(amount - remaining);
     await Payment.create({
       firm_id: req.firmId,
       customer_id: customer.id,
@@ -377,7 +378,7 @@ const collectPayment = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: `₹${applied.toFixed(2)} collected successfully.`,
+      message: `₹${applied} collected successfully.`,
       data: { applied, outstanding_balance: parseFloat(updated?.dataValues?.outstanding_balance || 0) },
     });
   } catch (err) {

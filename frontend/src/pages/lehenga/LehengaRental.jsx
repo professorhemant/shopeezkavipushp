@@ -352,10 +352,10 @@ export default function LehengaRental() {
 
         {/* Amounts */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
-          <div><label className={lbl}>Rental Amount (₹)</label><input type="number" step="0.01" min="0" value={form.rental_amount} onChange={e => setField('rental_amount', e.target.value)} placeholder="Auto-filled / manual" className={inp} /></div>
-          <div><label className={lbl}>Discount (₹)</label><input type="number" step="0.01" min="0" value={form.discount} onChange={e => setField('discount', e.target.value)} placeholder="0" className={inp} /></div>
-          <div><label className={lbl}>Booking Advance (₹)</label><input type="number" step="0.01" min="0" value={form.booking_amount} onChange={e => setField('booking_amount', e.target.value)} placeholder="Advance paid" className={inp} /></div>
-          <div><label className={lbl}>Security Deposit (₹)</label><input type="number" step="0.01" min="0" value={form.security_amount} onChange={e => setField('security_amount', e.target.value)} placeholder="Collected on pickup" className={inp} /></div>
+          <div><label className={lbl}>Rental Amount (₹)</label><input type="number" step="any" data-money min="0" value={form.rental_amount} onChange={e => setField('rental_amount', e.target.value)} placeholder="Auto-filled / manual" className={inp} /></div>
+          <div><label className={lbl}>Discount (₹)</label><input type="number" step="any" data-money min="0" value={form.discount} onChange={e => setField('discount', e.target.value)} placeholder="0" className={inp} /></div>
+          <div><label className={lbl}>Booking Advance (₹)</label><input type="number" step="any" data-money min="0" value={form.booking_amount} onChange={e => setField('booking_amount', e.target.value)} placeholder="Advance paid" className={inp} /></div>
+          <div><label className={lbl}>Security Deposit (₹)</label><input type="number" step="any" data-money min="0" value={form.security_amount} onChange={e => setField('security_amount', e.target.value)} placeholder="Collected on pickup" className={inp} /></div>
           <div>
             <label className={lbl}>Payment Mode</label>
             <select value={form.payment_mode} onChange={e => setField('payment_mode', e.target.value)} className={inp}>

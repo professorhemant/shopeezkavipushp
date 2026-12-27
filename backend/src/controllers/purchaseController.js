@@ -3,6 +3,7 @@
 const { Op } = require('sequelize');
 const { Purchase, PurchaseItem, Supplier, Product, Payment, sequelize } = require('../models');
 const { calculateGST } = require('../utils/gstUtils');
+const { up, down } = require('../utils/money');
 
 const paginate = (q) => {
   const page = Math.max(1, parseInt(q.page) || 1);
@@ -97,8 +98,8 @@ const create = async (req, res, next) => {
 
     for (const item of items) {
       const qty = parseFloat(item.quantity || item.qty || 1);
-      const rate = parseFloat(item.rate || item.unit_price || 0);
-      const itemDiscount = parseFloat(item.discount_amount || 0);
+      const rate = up(item.rate || item.unit_price);
+      const itemDiscount = down(item.discount_amount);
 
       // Look up product only if product_id provided
       let product = null;
@@ -146,10 +147,10 @@ const create = async (req, res, next) => {
       });
     }
 
-    const discountAmt = parseFloat(discount_amount || 0);
+    const discountAmt = down(discount_amount);
     const taxTotal = totalCGST + totalSGST + totalIGST;
     const grandTotal = subtotal + taxTotal - discountAmt;
-    const paidAmount = payment ? parseFloat(payment.amount || 0) : 0;
+    const paidAmount = payment ? up(payment.amount) : 0;
     const balance = grandTotal - paidAmount;
 
     const purchase = await Purchase.create({
@@ -235,8 +236,8 @@ const update = async (req, res, next) => {
       const processedItems = [];
       for (const item of items) {
         const qty = parseFloat(item.quantity || item.qty || 1);
-        const rate = parseFloat(item.rate || item.unit_price || 0);
-        const itemDiscount = parseFloat(item.discount_amount || 0);
+        const rate = up(item.rate || item.unit_price);
+        const itemDiscount = down(item.discount_amount);
         const taxRate = parseFloat(item.tax_rate || 0);
         const baseAmount = qty * rate - itemDiscount;
         const gst = calculateGST(baseAmount, taxRate, false, is_interstate);
@@ -266,7 +267,7 @@ const update = async (req, res, next) => {
       }
     }
 
-    const paidAmount = payment ? parseFloat(payment.amount || 0) : parseFloat(purchase.paid_amount || 0);
+    const paidAmount = up(payment ? payment.amount : purchase.paid_amount);
     const balance = grandTotal - paidAmount;
     const paymentStatus = paidAmount >= grandTotal ? 'paid' : paidAmount > 0 ? 'partial' : 'unpaid';
 

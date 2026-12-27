@@ -1,3 +1,4 @@
+import { up, down, splitGst } from '../../utils/money'
 import { useEffect, useRef, useState } from 'react'
 import ReactDOM from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -20,14 +21,10 @@ function newItem() {
 }
 
 function calcItem(item) {
-  const gross = parseFloat(item.qty || 0) * parseFloat(item.price || 0)
-  const discAmt = (gross * parseFloat(item.discount_pct || 0)) / 100
-  const taxable = gross - discAmt
-  const taxRate = parseFloat(item.tax_rate || 0)
-  const taxAmt = (taxable * taxRate) / 100
-  const cgst = taxAmt / 2
-  const sgst = taxAmt / 2
-  return { ...item, discount_amt: discAmt, cgst, sgst, total: taxable + taxAmt, taxable }
+  const gross = up(parseFloat(item.qty || 0) * up(item.price))
+  const discAmt = down((gross * parseFloat(item.discount_pct || 0)) / 100)
+  const { taxable, cgst, sgst, total } = splitGst(gross - discAmt, item.tax_rate)
+  return { ...item, gross, discount_amt: discAmt, cgst, sgst, total, taxable }
 }
 
 export default function CreatePurchase() {
@@ -119,7 +116,7 @@ export default function CreatePurchase() {
   }
 
   const totals = items.reduce((acc, item) => ({
-    subtotal: acc.subtotal + (parseFloat(item.qty || 0) * parseFloat(item.price || 0)),
+    subtotal: acc.subtotal + (item.gross || 0),
     discount: acc.discount + parseFloat(item.discount_amt || 0),
     taxable: acc.taxable + parseFloat(item.taxable || 0),
     cgst: acc.cgst + parseFloat(item.cgst || 0),
@@ -127,8 +124,8 @@ export default function CreatePurchase() {
     itemsTotal: acc.itemsTotal + parseFloat(item.total || 0),
   }), { subtotal: 0, discount: 0, taxable: 0, cgst: 0, sgst: 0, itemsTotal: 0 })
 
-  const grandTotal = totals.itemsTotal + parseFloat(shipping || 0)
-  const balance = grandTotal - parseFloat(paidAmount || 0)
+  const grandTotal = totals.itemsTotal + up(shipping)
+  const balance = grandTotal - up(paidAmount)
 
   const handleSave = async () => {
     const validItems = items.filter((it) => it.product || it.product_name?.trim())
@@ -144,16 +141,16 @@ export default function CreatePurchase() {
           product_name: it.product_name || '',
           hsn_code:     it.hsn_code  || null,
           quantity:     it.qty,
-          rate:         it.price,
-          discount_amount: (it.qty * it.price * (it.discount_pct || 0)) / 100,
+          rate:         up(it.price),
+          discount_amount: it.discount_amt || 0,
           tax_rate:     it.tax_rate,
           batch_no:     it.batch_no  || null,
           expiry_date:  it.expiry_date || null,
         })),
         discount_amount: totals.discount,
-        shipping_charges: shipping,
+        shipping_charges: up(shipping),
         notes,
-        payment: parseFloat(paidAmount) > 0 ? { amount: paidAmount, mode: paymentMode } : null,
+        payment: parseFloat(paidAmount) > 0 ? { amount: up(paidAmount), mode: paymentMode } : null,
       }
       if (isEdit) { await purchaseAPI.update(id, payload); toast.success('Purchase updated') }
       else { await purchaseAPI.create(payload); toast.success('Purchase created') }
@@ -258,7 +255,7 @@ export default function CreatePurchase() {
                           {filteredProducts.map((p) => (
                             <button key={p.id} onClick={() => selectProduct(idx, p)} className="w-full text-left px-3 py-2 hover:bg-slate-50 text-xs">
                               <p className="font-medium">{p.name}</p>
-                              <p className="text-gray-400">₹{p.purchase_price}</p>
+                              <p className="text-gray-400">₹{up(p.purchase_price)}</p>
                             </button>
                           ))}
                         </div>
@@ -267,16 +264,16 @@ export default function CreatePurchase() {
                   </td>
                   <td className="px-3 py-2"><input value={item.hsn_code} onChange={(e) => updateItem(idx, 'hsn_code', e.target.value)} className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500/30 focus:border-amber-500" /></td>
                   <td className="px-3 py-2"><input type="number" min="1" max="999" value={item.qty} onChange={(e) => updateItem(idx, 'qty', parseFloat(e.target.value) || 1)} className="w-16 border border-slate-200 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:ring-1 focus:ring-amber-500/30 focus:border-amber-500" /></td>
-                  <td className="px-3 py-2"><input type="number" min="0" step="0.01" value={item.price} onChange={(e) => updateItem(idx, 'price', parseFloat(e.target.value) || 0)} className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:ring-1 focus:ring-amber-500/30 focus:border-amber-500" /></td>
+                  <td className="px-3 py-2"><input type="number" min="0" step="any" data-money value={item.price} onChange={(e) => updateItem(idx, 'price', parseFloat(e.target.value) || 0)} className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:ring-1 focus:ring-amber-500/30 focus:border-amber-500" /></td>
                   <td className="px-3 py-2"><input type="number" min="0" max="100" value={item.discount_pct} onChange={(e) => updateItem(idx, 'discount_pct', parseFloat(e.target.value) || 0)} className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:ring-1 focus:ring-amber-500/30 focus:border-amber-500" /></td>
                   <td className="px-3 py-2">
                     <TaxPicker value={item.tax_rate} onChange={(v) => updateItem(idx, 'tax_rate', v)} />
                   </td>
-                  <td className="px-3 py-2 text-right text-xs text-slate-600">{(item.cgst || 0).toFixed(2)}</td>
-                  <td className="px-3 py-2 text-right text-xs text-slate-600">{(item.sgst || 0).toFixed(2)}</td>
+                  <td className="px-3 py-2 text-right text-xs text-slate-600">{up(item.cgst)}</td>
+                  <td className="px-3 py-2 text-right text-xs text-slate-600">{up(item.sgst)}</td>
                   <td className="px-3 py-2"><input value={item.batch_no} onChange={(e) => updateItem(idx, 'batch_no', e.target.value)} className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500/30 focus:border-amber-500" placeholder="Batch" /></td>
                   <td className="px-3 py-2"><input type="date" value={item.expiry_date} onChange={(e) => updateItem(idx, 'expiry_date', e.target.value)} className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500/30 focus:border-amber-500" /></td>
-                  <td className="px-3 py-2 text-right font-medium text-slate-800 text-xs">{(item.total || 0).toFixed(2)}</td>
+                  <td className="px-3 py-2 text-right font-medium text-slate-800 text-xs">{up(item.total)}</td>
                   <td className="px-3 py-2">
                     {items.length > 1 && <button onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="p-1 hover:bg-red-50 text-gray-300 hover:text-red-500 rounded"><Trash2 className="h-3.5 w-3.5" /></button>}
                   </td>
@@ -310,7 +307,7 @@ export default function CreatePurchase() {
           ))}
           <div className="flex justify-between text-sm items-center">
             <span className="text-slate-500">Shipping</span>
-            <input type="number" min="0" value={shipping} onChange={(e) => setShipping(parseFloat(e.target.value) || 0)}
+            <input type="number" min="0" step="any" data-money value={shipping} onChange={(e) => setShipping(parseFloat(e.target.value) || 0)}
               className="w-24 border border-slate-200 rounded px-2 py-1 text-xs text-right focus:outline-none focus:ring-1 focus:ring-amber-500/30 focus:border-amber-500" />
           </div>
           <div className="border-t border-slate-100 pt-2 flex justify-between font-bold">
@@ -330,7 +327,7 @@ export default function CreatePurchase() {
           </div>
           <div>
             <label className="block text-sm text-slate-500 mb-1">Paid Amount</label>
-            <input type="number" min="0" value={paidAmount} onChange={(e) => setPaidAmount(parseFloat(e.target.value) || 0)}
+            <input type="number" min="0" step="any" data-money value={paidAmount} onChange={(e) => setPaidAmount(parseFloat(e.target.value) || 0)}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
           </div>
           <div className="flex justify-between text-sm font-semibold">

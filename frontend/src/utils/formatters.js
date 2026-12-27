@@ -1,12 +1,8 @@
 import { format, parseISO } from 'date-fns'
+import { up } from './money'
 
-export const formatCurrency = (amount, symbol = '₹') => {
-  if (amount === null || amount === undefined) return `${symbol}0.00`
-  return `${symbol}${parseFloat(amount).toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
-}
+/** Whole rupees, a fraction going to the next rupee. */
+export const formatCurrency = (amount, symbol = '₹') => `${symbol}${up(amount).toLocaleString('en-IN')}`
 
 export const formatDate = (date, fmt = 'dd MMM yyyy') => {
   if (!date) return '-'

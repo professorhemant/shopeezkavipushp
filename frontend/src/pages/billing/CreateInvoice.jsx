@@ -1,3 +1,4 @@
+import { up, down, splitGst } from '../../utils/money'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate, useParams, useLocation, Link } from 'react-router-dom'
 import {
@@ -28,15 +29,11 @@ function calcRow(r) {
   const discount_per = parseFloat(r.discount_per) || 0
   // Auto-derive unit_price from mrp when discount_per is set; otherwise use raw unit_price
   const unit_price   = discount_per > 0
-    ? parseFloat((mrp * (1 - discount_per / 100)).toFixed(2))
+    ? up(mrp * (1 - discount_per / 100))
     : (parseFloat(r.unit_price) || 0)
   const tax_rate     = parseFloat(r.tax_rate)     || 0
   // MRP/unit_price is GST-inclusive; extract the before-tax amount by back-calculating
-  const total_after  = qty * unit_price
-  const total_before = tax_rate > 0
-    ? parseFloat((total_after / (1 + tax_rate / 100)).toFixed(2))
-    : total_after
-  const tax_amt      = parseFloat((total_after - total_before).toFixed(2))
+  const { total: total_after, taxable: total_before, tax: tax_amt } = splitGst(qty * up(unit_price), tax_rate, true)
   return { ...r, unit_price, tax_amt, total_before, total_after }
 }
 
@@ -186,8 +183,8 @@ export default function CreateInvoice() {
                 batch:        item.batch        || '',
                 qty:          parseFloat(item.quantity  || 1),
                 stock:        item.stock        || 0,
-                mrp:          parseFloat(item.mrp       || 0),
-                unit_price:   parseFloat(item.unit_price || 0),
+                mrp:          up(item.mrp      ),
+                unit_price:   up(item.unit_price),
                 tax_rate:     parseFloat(item.tax_rate  || 0),
                 tax_amt:      parseFloat(item.cgst || 0) + parseFloat(item.sgst || 0) + parseFloat(item.igst || 0),
                 total_before: parseFloat(item.taxable_amount || 0),
@@ -208,7 +205,7 @@ export default function CreateInvoice() {
     setCustName(preselected.name || '')
     setMobile(preselected.mobile || preselected.phone || '')
     const bal = parseFloat(preselected.outstanding_balance || preselected.opening_balance || 0)
-    setPrevBalanceInput(bal > 0 ? String(bal) : '')
+    setPrevBalanceInput(up(bal) > 0 ? String(up(bal)) : '')
   }, [])
 
   // ── fetch loyalty points when mobile is entered ──────────────
@@ -312,8 +309,8 @@ export default function CreateInvoice() {
     product_id:   product.id,
     product_name: product.name,
     stock:        product.stock       || 0,
-    mrp:          parseFloat(product.mrp || product.sale_price || 0),
-    unit_price:   parseFloat(product.sale_price || 0), // overridden by calcRow when discount_per > 0
+    mrp:          up(product.mrp || product.sale_price),
+    unit_price:   up(product.sale_price), // overridden by calcRow when discount_per > 0
     tax_rate:     parseFloat(product.tax_rate || 0),
     discount_per: parseFloat(product.discount_per || 0),
   })
@@ -373,17 +370,17 @@ export default function CreateInvoice() {
   const totalItems  = rows.filter((r) => r.product_id).length
   const subTotal    = rows.reduce((s, r) => s + (r.total_before || 0), 0)
   const totalTax    = rows.reduce((s, r) => s + (r.tax_amt || 0), 0)
-  const prevBalance = parseFloat(prevBalanceInput) || 0
-  const shippingAmt = parseFloat(shipping || 0)
+  const prevBalance = up(prevBalanceInput)
+  const shippingAmt = up(shipping)
   // Before-tax discount: reduces the taxable base, so GST is also reduced proportionally
   const discountOnSubtotal = discountType === 'before_tax' ? Math.min(discountApplied, subTotal) : 0
   const discountOnTotal    = discountType === 'after_tax'  ? discountApplied : 0
   const effectiveTax       = discountType === 'before_tax' && subTotal > 0
-    ? parseFloat((totalTax * Math.max(0, subTotal - discountOnSubtotal) / subTotal).toFixed(2))
+    ? up(totalTax * Math.max(0, subTotal - discountOnSubtotal) / subTotal)
     : totalTax
   const grandTotal  = subTotal - discountOnSubtotal + effectiveTax + shippingAmt - discountOnTotal
   const netPayable  = grandTotal + prevBalance
-  const totalSplitPaid = ['cash','card','upi','cheque'].reduce((s, m) => s + (parseFloat(splitPay[m]) || 0), 0)
+  const totalSplitPaid = ['cash','card','upi','cheque'].reduce((s, m) => s + up(splitPay[m]), 0)
   const splitBalance = Math.max(0, netPayable - totalSplitPaid)
 
   const applyDiscount = () => {
@@ -393,9 +390,9 @@ export default function CreateInvoice() {
       ? subTotal
       : (subTotal + totalTax + shippingAmt)
     if (discountMode === 'percent') {
-      setDiscountApplied(parseFloat(((base * val) / 100).toFixed(2)))
+      setDiscountApplied(down((base * val) / 100))
     } else {
-      setDiscountApplied(parseFloat(val.toFixed(2)))
+      setDiscountApplied(down(val))
     }
   }
 
@@ -408,7 +405,7 @@ export default function CreateInvoice() {
       const splitPayments = Object.entries(splitPay)
         .filter(([, v]) => parseFloat(v) > 0)
         .map(([mode, v]) => ({
-          mode, amount: parseFloat(v),
+          mode, amount: up(v),
           reference_no: mode === 'card' ? (cardDetails.last4 ? `XXXX-${cardDetails.last4}` : cardDetails.authCode || null)
             : mode === 'upi' ? (upiDetails.ref || null)
             : mode === 'cheque' ? (chequeDetails.no || null) : null,
@@ -430,16 +427,16 @@ export default function CreateInvoice() {
           product_id: r.product_id,
           product_name: r.product_name,
           quantity: parseFloat(r.qty) || 1,
-          mrp: parseFloat(r.mrp) || 0,
-          unit_price: parseFloat(r.unit_price) || 0,
+          mrp: up(r.mrp),
+          unit_price: up(r.unit_price),
           tax_rate: parseFloat(r.tax_rate) || 0,
           tax_amount: r.tax_amt || 0,
           total: r.total_after || 0,
         })),
         subtotal: subTotal,
         tax_total: totalTax,
-        shipping_charges: parseFloat(shipping) || 0,
-        discount_amount: parseFloat((subTotal + totalTax - (grandTotal - shippingAmt)).toFixed(2)),
+        shipping_charges: shippingAmt,
+        discount_amount: subTotal + totalTax - (grandTotal - shippingAmt),
         grand_total: grandTotal,
         status: 'confirmed',
         points_to_redeem: pointsToRedeem > 0 ? pointsToRedeem : undefined,
@@ -700,7 +697,7 @@ export default function CreateInvoice() {
                                 className="w-full text-left px-3 py-1.5 text-xs hover:bg-amber-50"
                               >
                                 <span className="font-medium">{p.name}</span>
-                                <span className="text-gray-400 ml-2">₹{p.sale_price}</span>
+                                <span className="text-gray-400 ml-2">₹{up(p.sale_price)}</span>
                                 <span className="text-gray-300 ml-1">· Stock: {p.stock}</span>
                               </button>
                             ))}
@@ -758,7 +755,7 @@ export default function CreateInvoice() {
                               >
                                 <span className="font-mono text-violet-600 shrink-0">{p.barcode || p.sku || '—'}</span>
                                 <span className="font-medium text-gray-800 truncate">{p.name}</span>
-                                <span className="text-gray-400 ml-auto shrink-0">₹{p.sale_price}</span>
+                                <span className="text-gray-400 ml-auto shrink-0">₹{up(p.sale_price)}</span>
                               </button>
                             ))}
                           </div>
@@ -781,7 +778,7 @@ export default function CreateInvoice() {
 
                     {/* MRP */}
                     <td className="px-1 py-1">
-                      <input type="number" min="0" step="0.01" value={row.mrp}
+                      <input type="number" min="0" step="any" data-money value={row.mrp}
                         onChange={(e) => updateRow(idx, 'mrp', e.target.value)}
                         className="w-full border-2 border-amber-500 rounded-lg px-1 py-0.5 text-xs text-right focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-500 bg-white"
                       />
@@ -805,7 +802,7 @@ export default function CreateInvoice() {
 
                     {/* UnitPrice */}
                     <td className="px-1 py-1">
-                      <input type="number" min="0" step="0.01" value={row.unit_price}
+                      <input type="number" min="0" step="any" data-money value={row.unit_price}
                         onChange={(e) => {
                           setRows((prev) => {
                             const next = [...prev]
@@ -828,12 +825,12 @@ export default function CreateInvoice() {
 
                     {/* Total Before Tax */}
                     <td className="px-1 py-1 text-right">
-                      <span className="inline-block w-full text-right text-xs font-semibold text-indigo-700 bg-indigo-50 border-2 border-indigo-300 rounded-lg px-1 py-0.5">{(row.total_before || 0).toFixed(2)}</span>
+                      <span className="inline-block w-full text-right text-xs font-semibold text-indigo-700 bg-indigo-50 border-2 border-indigo-300 rounded-lg px-1 py-0.5">{up(row.total_before)}</span>
                     </td>
 
                     {/* Total After Tax */}
                     <td className="px-1 py-1 text-right">
-                      <span className="inline-block w-full text-right text-xs font-bold text-green-700 bg-green-50 border-2 border-green-400 rounded-lg px-1 py-0.5">{(row.total_after || 0).toFixed(2)}</span>
+                      <span className="inline-block w-full text-right text-xs font-bold text-green-700 bg-green-50 border-2 border-green-400 rounded-lg px-1 py-0.5">{up(row.total_after)}</span>
                     </td>
 
                     {/* Remove */}
@@ -888,7 +885,7 @@ export default function CreateInvoice() {
               <div className="w-1.5 h-5 rounded-full bg-indigo-400 shrink-0" />
               <span className="text-gray-600 font-medium">Sub Total</span>
             </div>
-            <span className="font-bold text-indigo-700 text-sm">₹{subTotal.toFixed(2)}</span>
+            <span className="font-bold text-indigo-700 text-sm">₹{up(subTotal)}</span>
           </div>
 
           {/* Tax */}
@@ -897,7 +894,7 @@ export default function CreateInvoice() {
               <div className="w-1.5 h-5 rounded-full bg-yellow-400 shrink-0" />
               <span className="text-gray-600 font-medium">GST</span>
             </div>
-            <span className="font-bold text-yellow-600 text-sm">+₹{effectiveTax.toFixed(2)}</span>
+            <span className="font-bold text-yellow-600 text-sm">+₹{up(effectiveTax)}</span>
           </div>
 
           {/* Previous Balance */}
@@ -906,7 +903,7 @@ export default function CreateInvoice() {
               <div className="w-1.5 h-5 rounded-full bg-orange-400 shrink-0" />
               <span className="text-orange-700 font-medium">Prev. Balance</span>
             </div>
-            <span className="font-bold text-orange-600 text-sm">+₹{prevBalance.toFixed(2)}</span>
+            <span className="font-bold text-orange-600 text-sm">+₹{up(prevBalance)}</span>
           </div>
 
           {/* Shipping */}
@@ -916,7 +913,7 @@ export default function CreateInvoice() {
               <span className="text-teal-700 font-medium">Shipping (Alt+T)</span>
             </div>
             <input
-              type="number" min="0" step="0.01" value={shipping}
+              type="number" min="0" step="any" data-money value={shipping}
               onChange={(e) => setShipping(e.target.value)}
               className="w-20 border-2 border-teal-300 rounded-lg px-2 py-1 text-xs text-right focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white font-semibold"
             />
@@ -929,7 +926,7 @@ export default function CreateInvoice() {
                 <p className="text-green-100 text-xs font-medium">Grand Total</p>
                 <p className="text-white text-xs opacity-70">incl. all charges</p>
               </div>
-              <span className="text-white font-extrabold text-2xl">₹{netPayable.toFixed(2)}</span>
+              <span className="text-white font-extrabold text-2xl">₹{up(netPayable)}</span>
             </div>
           </div>
 
@@ -948,7 +945,7 @@ export default function CreateInvoice() {
               <div className="space-y-1.5">
                 <div className="bg-green-50 border border-green-300 rounded-lg px-3 py-2">
                   <p className="text-xs text-green-700 font-semibold">Product discounts auto-applied</p>
-                  <p className="text-sm text-green-800 font-bold mt-0.5">− ₹{autoDiscountAmt.toFixed(2)} saved on MRP</p>
+                  <p className="text-sm text-green-800 font-bold mt-0.5">− ₹{up(autoDiscountAmt)} saved on MRP</p>
                 </div>
                 {rows.filter((r) => r.product_id && parseFloat(r.discount_per) > 0).map((r) => (
                   <div key={r._id} className="flex justify-between items-center bg-white border border-green-200 rounded px-2 py-1">
@@ -995,7 +992,7 @@ export default function CreateInvoice() {
                 </div>
                 {discountApplied > 0 && (
                   <div className="flex items-center gap-1 bg-green-100 rounded-lg px-2 py-1">
-                    <span className="text-xs text-green-700 font-bold">− ₹{discountApplied.toFixed(2)} saved!</span>
+                    <span className="text-xs text-green-700 font-bold">− ₹{up(discountApplied)} saved!</span>
                   </div>
                 )}
               </>
@@ -1174,14 +1171,14 @@ export default function CreateInvoice() {
             </div>
             <div className="bg-slate-50 rounded-xl p-4 mb-4 flex flex-col items-center gap-3">
               <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`upi://pay?pa=${upiIds.upi1}&pn=Kavipushp+Jewels&am=${netPayable.toFixed(2)}&cu=INR`)}`}
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`upi://pay?pa=${upiIds.upi1}&pn=Kavipushp+Jewels&am=${up(netPayable)}&cu=INR`)}`}
                 alt="UPI QR Code"
                 className="w-52 h-52 rounded-lg"
               />
               <div>
                 <p className="text-xs text-slate-500 font-medium">Kavipushp Jewels</p>
                 <p className="text-sm font-mono text-slate-700 mt-0.5">{upiIds.upi1}</p>
-                <p className="text-lg font-bold text-green-600 mt-1">₹{netPayable.toFixed(2)}</p>
+                <p className="text-lg font-bold text-green-600 mt-1">₹{up(netPayable)}</p>
               </div>
             </div>
             <p className="text-xs text-slate-400 mb-4">GPay · PhonePe · Paytm · Any UPI App</p>
@@ -1226,19 +1223,19 @@ export default function CreateInvoice() {
               <div>
                 <label className="text-xs text-gray-400 mb-1 block">Amount (₹)</label>
                 <div className="flex gap-2">
-                  <input type="number" min="0" autoFocus
+                  <input type="number" min="0" step="any" data-money autoFocus
                     value={splitPay[activePayPopup]}
                     onChange={(e) => setSplitPay(p => ({...p, [activePayPopup]: e.target.value}))}
-                    placeholder="0.00"
+                    placeholder="0"
                     className="flex-1 bg-gray-900 border border-gray-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 placeholder-gray-500" />
-                  <button onClick={() => setSplitPay(p => ({...p, [activePayPopup]: splitBalance > 0 ? (parseFloat(p[activePayPopup]||0) + splitBalance).toFixed(2) : p[activePayPopup]}))}
+                  <button onClick={() => setSplitPay(p => ({...p, [activePayPopup]: splitBalance > 0 ? String(up(p[activePayPopup]) + splitBalance) : p[activePayPopup]}))}
                     className="px-3 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 text-xs rounded-lg whitespace-nowrap">
                     +Remaining
                   </button>
                 </div>
                 <div className="flex justify-between text-xs mt-1 px-1">
-                  <span className="text-green-400">Paid so far: ₹{totalSplitPaid.toFixed(2)}</span>
-                  <span className="text-red-400">Remaining: ₹{splitBalance.toFixed(2)}</span>
+                  <span className="text-green-400">Paid so far: ₹{up(totalSplitPaid)}</span>
+                  <span className="text-red-400">Remaining: ₹{up(splitBalance)}</span>
                 </div>
               </div>
 
@@ -1348,7 +1345,7 @@ export default function CreateInvoice() {
               className={`flex flex-col items-center justify-center h-full px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.cash) > 0 ? 'bg-green-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
               <Banknote className="h-4 w-4" />
               <span className="text-xs font-semibold">CASH</span>
-              {parseFloat(splitPay.cash) > 0 && <span className="text-xs text-green-200">₹{parseFloat(splitPay.cash).toFixed(0)}</span>}
+              {parseFloat(splitPay.cash) > 0 && <span className="text-xs text-green-200">₹{up(splitPay.cash)}</span>}
             </button>
 
             {/* CARD */}
@@ -1356,7 +1353,7 @@ export default function CreateInvoice() {
               className={`flex flex-col items-center justify-center h-full px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.card) > 0 ? 'bg-blue-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
               <CreditCard className="h-4 w-4" />
               <span className="text-xs font-semibold">CARD</span>
-              {parseFloat(splitPay.card) > 0 && <span className="text-xs text-blue-200">₹{parseFloat(splitPay.card).toFixed(0)}</span>}
+              {parseFloat(splitPay.card) > 0 && <span className="text-xs text-blue-200">₹{up(splitPay.card)}</span>}
             </button>
 
             {/* ONLINE */}
@@ -1364,7 +1361,7 @@ export default function CreateInvoice() {
               className={`flex flex-col items-center justify-center h-full px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.upi) > 0 ? 'bg-violet-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
               <Smartphone className="h-4 w-4" />
               <span className="text-xs font-semibold">ONLINE</span>
-              {parseFloat(splitPay.upi) > 0 && <span className="text-xs text-violet-200">₹{parseFloat(splitPay.upi).toFixed(0)}</span>}
+              {parseFloat(splitPay.upi) > 0 && <span className="text-xs text-violet-200">₹{up(splitPay.upi)}</span>}
             </button>
 
             {/* CHEQUE */}
@@ -1372,7 +1369,7 @@ export default function CreateInvoice() {
               className={`flex flex-col items-center justify-center h-full px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.cheque) > 0 ? 'bg-orange-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
               <FileText className="h-4 w-4" />
               <span className="text-xs font-semibold">CHEQUE</span>
-              {parseFloat(splitPay.cheque) > 0 && <span className="text-xs text-orange-200">₹{parseFloat(splitPay.cheque).toFixed(0)}</span>}
+              {parseFloat(splitPay.cheque) > 0 && <span className="text-xs text-orange-200">₹{up(splitPay.cheque)}</span>}
             </button>
           </>
         ) : (
@@ -1389,17 +1386,17 @@ export default function CreateInvoice() {
         <div className="flex items-center gap-4 px-4 text-xs">
           <div className="text-center">
             <div className="text-gray-400">Paid</div>
-            <div className="text-green-400 font-bold">₹{totalSplitPaid.toFixed(2)}</div>
+            <div className="text-green-400 font-bold">₹{up(totalSplitPaid)}</div>
           </div>
           <div className="text-center">
             <div className="text-gray-400">Balance</div>
-            <div className={`font-bold ${splitBalance > 0 ? 'text-red-400' : 'text-green-400'}`}>₹{splitBalance.toFixed(2)}</div>
+            <div className={`font-bold ${splitBalance > 0 ? 'text-red-400' : 'text-green-400'}`}>₹{up(splitBalance)}</div>
           </div>
         </div>
 
         {/* Grand Total */}
         <div className="flex flex-col items-center justify-center px-4 h-full bg-orange-500 ml-auto shrink-0">
-          <span className="text-white font-bold text-base">₹{netPayable.toFixed(2)}</span>
+          <span className="text-white font-bold text-base">₹{up(netPayable)}</span>
           <span className="text-orange-100 text-xs">Total</span>
         </div>
 

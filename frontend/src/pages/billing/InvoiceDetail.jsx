@@ -1,3 +1,4 @@
+import { up } from '../../utils/money'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Printer, Download, Edit2, XCircle, Share2, FileText, Copy, Check, X, MessageCircle, Send, Bookmark, BookmarkCheck, PlusCircle } from 'lucide-react'
@@ -205,15 +206,17 @@ export default function InvoiceDetail() {
   // exact field names from Sale model
   const items        = inv.items || []
   const isCancelled  = inv.status === 'cancelled' || inv.status === 'returned'
-  const grandTotal   = parseFloat(inv.total            || 0)
-  const paidAmount   = parseFloat(inv.paid_amount       || 0)
-  const balanceAmt   = parseFloat(inv.balance           || 0)
-  const subTotal     = parseFloat(inv.subtotal          || 0)
-  const taxTotal     = parseFloat((inv.cgst || 0)) + parseFloat((inv.sgst || 0)) +
-                       parseFloat((inv.igst || 0)) + parseFloat((inv.cess || 0))
-  const shipping     = parseFloat(inv.shipping_charges  || 0)
-  const discount     = parseFloat(inv.discount_amount   || 0)
-  const prevBalance  = parseFloat(inv.previous_balance || 0)
+  const grandTotal   = up(inv.total)
+  const paidAmount   = up(inv.paid_amount)
+  const balanceAmt   = up(inv.balance)
+  // Added up from the items in whole rupees, so the summary always comes to the grand total
+  const taxTotal     = items.reduce((s, i) => s + up(i.cgst) + up(i.sgst) + up(i.igst), 0)
+  const shipping     = up(inv.shipping_charges)
+  const points       = parseInt(inv.points_redeemed || 0)
+  const discount     = up(inv.discount_amount) > 0
+    ? items.reduce((s, i) => s + up(i.total), 0) + shipping - points - grandTotal : 0
+  const subTotal     = grandTotal + discount + points - shipping - taxTotal
+  const prevBalance  = up(inv.previous_balance)
   const netPayable   = grandTotal + prevBalance
   const netBalance   = netPayable - paidAmount
 
@@ -423,7 +426,7 @@ export default function InvoiceDetail() {
                   <div>
                     <label className="text-xs text-gray-500 font-medium block mb-1">Amount (₹)</label>
                     <input
-                      type="number" min="0.01" step="0.01" required autoFocus
+                      type="number" min="1" step="any" data-money required autoFocus
                       value={payForm.amount}
                       onChange={e => setPayForm(f => ({ ...f, amount: e.target.value }))}
                       className="w-full border-2 border-emerald-400 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
@@ -511,6 +514,12 @@ export default function InvoiceDetail() {
                 <div className="flex justify-between text-green-700">
                   <span>Discount</span>
                   <span className="font-medium">−{formatCurrency(discount)}</span>
+                </div>
+              )}
+              {points > 0 && (
+                <div className="flex justify-between text-amber-700">
+                  <span>Points Redeemed</span>
+                  <span className="font-medium">−{formatCurrency(points)}</span>
                 </div>
               )}
               <div className="border-t border-slate-200 pt-2 flex justify-between font-bold text-slate-800">

@@ -1,3 +1,4 @@
+import { up } from '../../utils/money'
 import { useState, useEffect, useCallback } from 'react'
 import { AlertTriangle, CheckCircle, Clock, RefreshCw } from 'lucide-react'
 import { bridalAPI } from '../../api'
@@ -47,7 +48,7 @@ function AlertTable({ rows, today, onMarkReturned, loading }) {
                 </td>
                 <td className="py-3 pr-4 text-right">
                   {b.security > 0
-                    ? <span className="font-bold text-emerald-400 text-base">₹{b.security.toLocaleString('en-IN')}</span>
+                    ? <span className="font-bold text-emerald-400 text-base">₹{up(b.security).toLocaleString('en-IN')}</span>
                     : <span className="text-slate-500">—</span>
                   }
                 </td>

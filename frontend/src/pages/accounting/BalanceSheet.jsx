@@ -126,7 +126,7 @@ export default function BalanceSheet() {
                 {FIELDS.map((f) => (
                   <div key={f.key}>
                     <label className="block text-xs font-medium text-slate-700 mb-1">{f.label}</label>
-                    <input type="number" min="0" value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} className={inp} placeholder="0" />
+                    <input type="number" step="any" data-money min="0" value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} className={inp} placeholder="0" />
                   </div>
                 ))}
                 <div>

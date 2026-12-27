@@ -1,3 +1,4 @@
+import { up } from '../../utils/money'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { RefreshCw, ImageOff } from 'lucide-react'
@@ -125,7 +126,7 @@ export default function SetAvailability() {
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${booked ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>{booked ? 'Booked' : 'Available'}</span>
                     </div>
                     <p className="text-sm text-slate-700">{s.name}</p>
-                    <p className="text-xs text-slate-400">{s.category || '—'}{Number(s.rental_price) > 0 ? ` · ₹${Number(s.rental_price).toLocaleString('en-IN')}` : ''}</p>
+                    <p className="text-xs text-slate-400">{s.category || '—'}{Number(s.rental_price) > 0 ? ` · ₹${up(s.rental_price).toLocaleString('en-IN')}` : ''}</p>
                     {s.clashes.map(b => (
                       <div key={b.id} className="text-xs bg-red-50 border border-red-200 text-red-700 rounded-lg px-2 py-1.5">
                         <p className="font-semibold">{b.customer_name || 'No name'}{b.mobile_no ? ` · ${b.mobile_no}` : ''}</p>

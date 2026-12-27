@@ -205,8 +205,8 @@ export default function DayBookExpenses() {
             )}
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Amount (₹) *</label>
-              <input type="number" step="0.01" value={form.amount || ''} onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                placeholder="0.00" required
+              <input type="number" step="any" data-money value={form.amount || ''} onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                placeholder="0" required
                 className={`w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 ${COLOR[activeCardDef.color].ring}`} />
             </div>
             <div>

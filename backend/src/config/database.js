@@ -22,4 +22,6 @@ const sequelize = new Sequelize(
   }
 );
 
+require('../utils/money').saveWholeRupees(sequelize);
+
 module.exports = sequelize;

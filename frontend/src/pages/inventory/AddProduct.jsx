@@ -281,7 +281,7 @@ export default function AddProduct() {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">₹</span>
                   <input
-                    type="number" step="any" min="0"
+                    type="number" step="any" data-money min="0"
                     {...register(key)}
                     className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
                     placeholder=""

@@ -299,7 +299,7 @@ export default function EmployeeDetail() {
                 </select>
               </Field>
               <Field label="Amount (₹) *">
-                <input type="number" step="0.01" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} className={inp} placeholder="0.00" autoFocus />
+                <input type="number" step="any" data-money value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} className={inp} placeholder="0" autoFocus />
               </Field>
             </Row2>
             <Row2>
@@ -350,7 +350,7 @@ export default function EmployeeDetail() {
                 <option value="daily">Daily Wages</option>
               </select>
             </Field>
-            <Field label={editForm.pay_basis === 'daily' ? 'Daily Wage (₹/day)' : 'Monthly Salary (₹)'}><input type="number" step="0.01" value={editForm.monthly_salary} onChange={(e) => setEditForm({ ...editForm, monthly_salary: e.target.value })} className={inp} /></Field>
+            <Field label={editForm.pay_basis === 'daily' ? 'Daily Wage (₹/day)' : 'Monthly Salary (₹)'}><input type="number" step="any" data-money value={editForm.monthly_salary} onChange={(e) => setEditForm({ ...editForm, monthly_salary: e.target.value })} className={inp} /></Field>
             <Field label="Work Timings"><input value={editForm.work_timings || ''} onChange={(e) => setEditForm({ ...editForm, work_timings: e.target.value })} className={inp} /></Field>
             <Field label="Monthly Off (allowed)"><input type="number" min="0" step="1" value={editForm.monthly_off ?? 4} onChange={(e) => setEditForm({ ...editForm, monthly_off: e.target.value })} className={inp} /></Field>
             <Field label="Date of Joining"><input type="date" value={editForm.date_of_joining || ''} onChange={(e) => setEditForm({ ...editForm, date_of_joining: e.target.value })} className={inp} /></Field>

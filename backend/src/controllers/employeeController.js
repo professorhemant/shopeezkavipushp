@@ -2,6 +2,7 @@
 
 const { Op } = require('sequelize');
 const { Employee, PayrollEntry, EmployeeLeave } = require('../models');
+const { up } = require('../utils/money');
 
 // ─── Helpers ─────────────────────────────────────────────────────
 const num = (v) => parseFloat(v || 0) || 0;
@@ -22,7 +23,7 @@ const monthSummary = (employee, entries, month, leave) => {
   const rate = num(employee.monthly_salary);        // monthly salary, or daily rate when pay_basis='daily'
   const daysWorked = num(leave?.days_worked);
   // Daily-wage base = rate × days worked; monthly base = fixed monthly salary.
-  const base = isDaily ? rate * daysWorked : rate;
+  const base = up(isDaily ? rate * daysWorked : rate);
 
   const incentives = sumType('incentive');
   const manualDeductions = sumType('deduction');

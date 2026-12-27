@@ -1,3 +1,4 @@
+import { splitGst } from '../../utils/money'
 import { useState } from 'react'
 import { Calculator, RefreshCw } from 'lucide-react'
 import { formatCurrency } from '../../utils/formatters'
@@ -13,21 +14,8 @@ export default function GSTCalculator() {
   const calculate = () => {
     const base = parseFloat(amount)
     if (!base || base <= 0) return
-    const rate = gstRate / 100
-
-    if (mode === 'exclusive') {
-      const cgst = base * (rate / 2)
-      const sgst = base * (rate / 2)
-      const igst = base * rate
-      const total = base + igst
-      setResult({ base_amount: base, cgst, sgst, igst, total_gst: igst, total_amount: total })
-    } else {
-      const base_amount = base / (1 + rate)
-      const igst = base - base_amount
-      const cgst = igst / 2
-      const sgst = igst / 2
-      setResult({ base_amount, cgst, sgst, igst, total_gst: igst, total_amount: base })
-    }
+    const { taxable, cgst, sgst, tax, total } = splitGst(base, gstRate, mode !== 'exclusive')
+    setResult({ base_amount: taxable, cgst, sgst, igst: tax, total_gst: tax, total_amount: total })
   }
 
   const reset = () => { setAmount(''); setResult(null) }
@@ -59,7 +47,7 @@ export default function GSTCalculator() {
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">{mode === 'exclusive' ? 'Base Amount (₹)' : 'Total Amount with GST (₹)'}</label>
-              <input type="number" step="0.01" value={amount} onChange={(e) => { setAmount(e.target.value); setResult(null) }}
+              <input type="number" step="any" data-money value={amount} onChange={(e) => { setAmount(e.target.value); setResult(null) }}
                 placeholder="Enter amount" className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-lg focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 font-medium" />
             </div>
 

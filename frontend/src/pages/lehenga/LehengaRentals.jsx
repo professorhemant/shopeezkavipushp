@@ -235,11 +235,11 @@ function DetailModal({ rental, onClose, onSaved, onDelete, onReturned }) {
           <div><label className={lbl}>Stylist</label><input value={form.stylist} onChange={e => set('stylist', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Pickup</label><input type="date" value={form.pickup_date} onChange={e => set('pickup_date', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Return</label><input type="date" value={form.return_date} onChange={e => set('return_date', e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Rental Amount (₹)</label><input type="number" step="0.01" value={form.rental_amount} onChange={e => set('rental_amount', e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Discount (₹)</label><input type="number" step="0.01" value={form.discount} onChange={e => set('discount', e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Booking Advance (₹)</label><input type="number" step="0.01" value={form.booking_amount} onChange={e => set('booking_amount', e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Security Deposit (₹)</label><input type="number" step="0.01" value={form.security_amount} onChange={e => set('security_amount', e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Damage / Late Charges (₹)</label><input type="number" step="0.01" value={form.damage_charges} onChange={e => set('damage_charges', e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>Rental Amount (₹)</label><input type="number" step="any" data-money value={form.rental_amount} onChange={e => set('rental_amount', e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>Discount (₹)</label><input type="number" step="any" data-money value={form.discount} onChange={e => set('discount', e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>Booking Advance (₹)</label><input type="number" step="any" data-money value={form.booking_amount} onChange={e => set('booking_amount', e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>Security Deposit (₹)</label><input type="number" step="any" data-money value={form.security_amount} onChange={e => set('security_amount', e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>Damage / Late Charges (₹)</label><input type="number" step="any" data-money value={form.damage_charges} onChange={e => set('damage_charges', e.target.value)} className={inp} /></div>
           <div>
             <label className={lbl}>Status</label>
             <select value={form.status} onChange={e => set('status', e.target.value)} className={inp}>

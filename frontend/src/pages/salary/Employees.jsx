@@ -191,7 +191,7 @@ export default function Employees() {
                 </select>
               </Field>
               <Field label={form.pay_basis === 'daily' ? 'Daily Wage (₹/day)' : 'Monthly Salary (₹)'} className="col-span-2">
-                <input type="number" step="0.01" value={form.monthly_salary} onChange={(e) => setForm({ ...form, monthly_salary: e.target.value })} className={inp} placeholder="0.00" />
+                <input type="number" step="any" data-money value={form.monthly_salary} onChange={(e) => setForm({ ...form, monthly_salary: e.target.value })} className={inp} placeholder="0" />
               </Field>
               <Field label="Work Timings">
                 <input value={form.work_timings} onChange={(e) => setForm({ ...form, work_timings: e.target.value })} className={inp} placeholder="e.g. 10 AM – 7 PM" />
