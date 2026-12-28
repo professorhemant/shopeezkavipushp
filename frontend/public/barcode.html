@@ -115,12 +115,14 @@ select {
 }
 .roll-row { zoom: 2; line-height: 0; }
 
-/* LABEL  100mm × 15mm  |← 50mm BLANK →|← 25mm Text centered →|← 25mm Barcode centered →| */
+/* LABEL  100mm × 15mm  |← 25mm Text centered →|← 25mm Barcode centered →|← 50mm folding TAIL, never printed →| */
 .label {
   width: 100mm; height: 15mm; display: flex; background: #fff;
   font-family: Arial, sans-serif; overflow: hidden; flex-shrink: 0;
 }
-.lbl-blank { width: 50mm; flex-shrink: 0; background: #f9f9f9; border-right: 0.3mm dashed #ccc; }
+.lbl-blank { width: 50mm; flex-shrink: 0; }
+/* On screen only: draw the thin folding tail on grey backing, like the real roll */
+.roll-container .lbl-blank { background: linear-gradient(#fff,#fff) center / 100% 2.5mm no-repeat #b0b8c4; }
 .lbl-text {
   width: 25mm; flex-shrink: 0; display: flex;
   align-items: center; justify-content: center;
@@ -170,6 +172,7 @@ select {
   .lbl-wrap { page-break-after: always; }
   .lbl-wrap:last-child { page-break-after: avoid; }
   .label { border: none !important; }
+  .lbl-text { border-color: transparent !important; }
 }
 </style>
 <style id="designStyle"></style>
@@ -208,7 +211,7 @@ select {
 <div class="topbar">
   <div>
     <div class="topbar-title">Kavipushp &mdash; Barcode Label Printer</div>
-    <div class="topbar-sub">100&times;15 mm &nbsp;|&nbsp; Left 50mm = Blank &nbsp;|&nbsp; Mid 25mm = Name+Price (centered) &nbsp;|&nbsp; Right 25mm = Barcode (centered)</div>
+    <div class="topbar-sub">100&times;15 mm &nbsp;|&nbsp; Left 50mm = Print (Name+Price 25mm, Barcode 25mm) &nbsp;|&nbsp; Right 50mm = Folding tail (blank)</div>
   </div>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <div class="status-pill"><div class="dot" id="apiDot"></div><span id="apiTxt">Connecting...</span></div>
@@ -271,7 +274,7 @@ select {
         <div class="d-section">
           <div class="d-label">Zone Widths <span id="dZoneWarn" style="color:#f87171;font-weight:400;font-size:9px;display:none">⚠ Total ≠ Label W</span></div>
           <div class="d-row">
-            Blank <input id="dBlankW" type="number" min="0" max="200" value="50" class="d-input" style="width:44px" oninput="updateDesign()"> mm
+            Tail <input id="dBlankW" type="number" min="0" max="200" value="50" class="d-input" style="width:44px" oninput="updateDesign()"> mm
             &nbsp;Text <input id="dTextW" type="number" min="5" max="100" value="25" class="d-input" style="width:44px" oninput="updateDesign()"> mm
             &nbsp;BC <input id="dBcW" type="number" min="5" max="100" value="25" class="d-input" style="width:44px" oninput="updateDesign()"> mm
           </div>
@@ -322,6 +325,16 @@ select {
         </div>
         <div class="d-sep"></div>
 
+        <!-- Roll direction -->
+        <div class="d-section">
+          <div class="d-label">Roll Direction</div>
+          <div class="d-row">
+            <label style="cursor:pointer;display:flex;align-items:center;gap:3px"><input type="checkbox" id="dFlip" onchange="updateDesign()"> Turn print 180&deg;</label>
+          </div>
+          <div class="d-row" style="margin-top:5px;font-size:10px;color:#475569">Tick if the print lands<br>on the folding tail</div>
+        </div>
+        <div class="d-sep"></div>
+
         <!-- Lock -->
         <div class="d-section" style="display:flex;flex-direction:column;justify-content:center;align-self:stretch;gap:4px">
           <button class="btn btn-red" id="lockBtn" onclick="lockDesign()" style="white-space:nowrap;padding:8px 16px">
@@ -334,7 +347,7 @@ select {
     </div>
 
     <div class="preview-area">
-      <div class="preview-head">Label Roll Preview — 2&times; zoom &nbsp;|&nbsp; 50mm blank · 25mm text (centered) · 25mm barcode (centered)</div>
+      <div class="preview-head">Label Roll Preview — 2&times; zoom &nbsp;|&nbsp; 25mm text · 25mm barcode · 50mm folding tail (not printed)</div>
       <div class="roll-container" id="rollContainer">
         <div class="state-msg" style="background:#b0b8c4;border-radius:4px;color:#444">
           <div class="icon">🏷</div>Select products on the left
@@ -642,7 +655,7 @@ let labelDesign = (function() {
   const def = { labelW:100, labelH:15, blankW:50, textW:25, bcW:25,
     textFontSize:7, textWidth:0, textOffsetX:0, textOffsetY:0, showName:true, showPrice:true,
     bcHeight:40, bcWidth:22, bcOffsetX:0, bcOffsetY:0, showSku:true, skuFontSize:5.5,
-    density:7 };
+    density:7, flip:false };
   try { const s = localStorage.getItem(DESIGN_KEY); if (s) return Object.assign(def, JSON.parse(s)); } catch(_){}
   return def;
 })();
@@ -659,6 +672,7 @@ function applyDesignCSS() {
 .lbl-bc { width:${d.bcW}mm; }
 .bc-content { transform:translate(${d.bcOffsetX}mm, ${d.bcOffsetY}mm); }
 .bc-sku { font-size:${d.skuFontSize}px; display:${d.showSku ? 'block' : 'none'}; }
+${d.flip ? '#printMount .label { transform:rotate(180deg); }' : ''}
 @page { size:${d.labelW}mm ${d.labelH}mm; margin:0; }`.trim();
 }
 
@@ -691,6 +705,7 @@ function populateDesignInputs() {
   document.getElementById('dShowSku').checked   = d.showSku;
   document.getElementById('dSkuFont').value     = d.skuFontSize;
   document.getElementById('dDensity').value     = d.density;
+  document.getElementById('dFlip').checked      = d.flip;
 }
 
 
@@ -714,6 +729,7 @@ function updateDesign() {
     showSku:      document.getElementById('dShowSku').checked,
     skuFontSize:  parseFloat(document.getElementById('dSkuFont').value)   || 5.5,
     density:      Math.max(1, Math.min(15, parseInt(document.getElementById('dDensity').value) || 7)),
+    flip:         document.getElementById('dFlip').checked,
   };
   const total = labelDesign.blankW + labelDesign.textW + labelDesign.bcW;
   document.getElementById('dZoneWarn').style.display =
@@ -741,7 +757,6 @@ function labelHTML(p, code) {
   const name  = truncName(p);
   return `
     <div class="label">
-      <div class="lbl-blank"></div>
       <div class="lbl-text">
         <div class="text-content">
           <div class="t-name">${esc(name)}</div>
@@ -754,6 +769,7 @@ function labelHTML(p, code) {
           <svg class="bcsvg" data-val="${esc(code)}"></svg>
         </div>
       </div>
+      <div class="lbl-blank"></div>
     </div>`;
 }
 
@@ -800,7 +816,7 @@ function buildPreview() {
 }
 
 /* ── LP46 NEO TSPL  (203dpi = 8 dots/mm, label 800×120 dots)
-   Blank: 0–400 (50mm) | Text zone: 400–600 (25mm) | Barcode zone: 600–800 (25mm)
+   Text zone: 0–200 (25mm) | Barcode zone: 200–400 (25mm) | Folding tail: 400–800 (50mm, blank)
    Font "2" at 1x: ~16 dots/char wide, 24 dots tall. Two lines centered vertically. ── */
 function tsplCenterX(text, zoneStart, zoneWidth, charDots) {
   const w = text.length * charDots;
@@ -812,11 +828,10 @@ function buildTSPL(entries) {
   const DOTS = 8; // 203 dpi = 8 dots/mm
   const LBL_W   = Math.round(d.labelW  * DOTS);
   const LBL_H   = Math.round(d.labelH  * DOTS);
-  const BLANK_D = Math.round(d.blankW  * DOTS);
   const TEXT_D  = Math.round(d.textW   * DOTS);
   const BC_D    = Math.round(d.bcW     * DOTS);
-  const TX0     = BLANK_D;          // text zone start (dots)
-  const BX0     = BLANK_D + TEXT_D; // barcode zone start (dots)
+  const TX0     = 0;                // text zone start (dots)
+  const BX0     = TEXT_D;           // barcode zone start (dots)
 
   const CHAR_W = 16, LINE_H = 24, GAP_Y = 10;
   const twoLines = 2 * LINE_H + GAP_Y;
@@ -845,7 +860,7 @@ function buildTSPL(entries) {
     const skuY   = blockY;
     const bY     = d.showSku ? blockY + SKU_H + SKU_GAP : blockY;
 
-    tspl += `SIZE ${d.labelW} mm,${d.labelH} mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 0\r\nDENSITY ${d.density}\r\nCLS\r\n`;
+    tspl += `SIZE ${d.labelW} mm,${d.labelH} mm\r\nGAP 2 mm,0 mm\r\nDIRECTION ${d.flip ? 0 : 1}\r\nREFERENCE 0,0\r\nDENSITY ${d.density}\r\nCLS\r\n`;
     if (d.showName)  tspl += `TEXT ${nameX},${nY},"2",0,1,1,"${name}"\r\n`;
     if (d.showPrice) tspl += `TEXT ${priceX},${pY},"2",0,1,1,"${price}"\r\n`;
     if (d.showSku) {
