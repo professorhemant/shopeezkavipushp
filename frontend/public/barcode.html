@@ -769,7 +769,7 @@ function genBarcodes(root) {
       const h = svg.getAttribute('height');
       if (w && h) {
         const wN = parseFloat(w), hN = parseFloat(h);
-        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        svg.setAttribute('viewBox', `0 0 ${wN} ${hN}`);
         svg.removeAttribute('width');
         svg.removeAttribute('height');
         const cssW = (d.bcWidth > 0 ? d.bcWidth : d.bcW - 3);
