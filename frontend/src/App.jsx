@@ -30,8 +30,6 @@ const CreateInvoice = lazy(() => import('./pages/billing/CreateInvoice'))
 const CreateInvoiceManual = lazy(() => import('./pages/billing/CreateInvoiceManual'))
 const POS = lazy(() => import('./pages/billing/POS'))
 const CreditNotes = lazy(() => import('./pages/billing/CreditNotes'))
-const EWayBills = lazy(() => import('./pages/billing/EWayBills'))
-const EInvoicing = lazy(() => import('./pages/billing/EInvoicing'))
 
 const Purchases = lazy(() => import('./pages/purchases/Purchases'))
 const CreatePurchase = lazy(() => import('./pages/purchases/CreatePurchase'))
@@ -178,8 +176,9 @@ function App() {
           <Route path="billing/invoices/:id/edit" element={<CreateInvoice />} />
           <Route path="billing/pos" element={<POS />} />
           <Route path="billing/credit-notes" element={<CreditNotes />} />
-          <Route path="billing/eway-bills" element={<EWayBills />} />
-          <Route path="billing/einvoicing" element={<EInvoicing />} />
+          {/* Hidden until a real e-invoice service is connected: the backend only makes up the numbers */}
+          <Route path="billing/eway-bills" element={<Navigate to="/billing/invoices" replace />} />
+          <Route path="billing/einvoicing" element={<Navigate to="/billing/invoices" replace />} />
 
           {/* Purchases - restricted to admin/super_admin only */}
           <Route path="purchases" element={<RoleRoute allowedRoles={['super_admin','admin']}><Purchases /></RoleRoute>} />
