@@ -33,6 +33,7 @@ const MENU = [
     id: 'invoices', label: 'Invoices', icon: Receipt,
     children: [
       { label: 'Create Invoice',        path: '/billing/invoices/create',        icon: Plus },
+      { label: 'POS (Quick Billing)',   path: '/billing/pos',                    icon: ShoppingCart },
       { label: 'Create Manual Invoice', path: '/billing/invoices/create-manual', icon: PenLine },
       { label: 'All Invoices',          path: '/billing/invoices',               icon: FileText },
       { label: 'Saved Invoices', path: '/billing/saved-invoices',  icon: Bookmark },

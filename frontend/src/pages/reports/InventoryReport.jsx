@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Download, Package, Search } from 'lucide-react'
+import { Package, Search } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { reportAPI } from '../../api'
-import { formatCurrency } from '../../utils/formatters'
+import { formatCurrency, localDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import ExportButton from '../../components/common/ExportButton'
+import { up } from '../../utils/money'
 
 export default function InventoryReport() {
   const [data, setData] = useState([])
@@ -29,6 +31,15 @@ export default function InventoryReport() {
 
   const filtered = data.filter((item) => !search || item.name?.toLowerCase().includes(search.toLowerCase()) || item.sku?.toLowerCase().includes(search.toLowerCase()))
 
+  // The rows on screen, so the search and filter apply to the file too
+  const exportSheets = () => [{
+    name: 'Inventory',
+    rows: filtered.map((i) => ({
+      Product: i.name, SKU: i.sku || '', Category: i.category_name || '', 'Stock Qty': i.current_stock, 'Min Stock': i.min_stock || 0,
+      'Unit Cost (₹)': i.purchase_price > 0 ? up(i.purchase_price) : '', 'Stock Value (₹)': up(i.stock_value), Status: i.is_active ? 'Active' : 'Archived',
+    })),
+  }]
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -36,9 +47,7 @@ export default function InventoryReport() {
           <h1 className="text-2xl font-bold text-slate-800">Inventory Report</h1>
           <p className="text-sm text-slate-500 mt-0.5">Current stock status and valuation</p>
         </div>
-        <button className="bg-gray-100 hover:bg-gray-200 text-slate-700 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
-          <Download className="h-4 w-4" /> Export
-        </button>
+        <ExportButton fileName={`inventory_report_${localDate()}`} sheets={exportSheets} disabled={loading || !filtered.length} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">

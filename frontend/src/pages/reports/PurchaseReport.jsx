@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Download, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { reportAPI } from '../../api'
 import { formatCurrency, formatDate, localDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import ExportButton from '../../components/common/ExportButton'
+import { up } from '../../utils/money'
 
 const today = new Date()
 const firstOfMonth = localDate(new Date(today.getFullYear(), today.getMonth(), 1))
@@ -33,6 +35,17 @@ export default function PurchaseReport() {
 
   useEffect(() => { fetchReport() }, [startDate, endDate])
 
+  const exportSheets = () => {
+    const row = (date, r) => ({ 'Bill Date': date, Bills: r.count, 'Total (₹)': up(r.total), 'Paid (₹)': up(r.paid), 'Balance (₹)': up(r.balance) })
+    return [{
+      name: 'Purchases',
+      rows: [
+        ...data.map((r) => row(formatDate(r.period), r)),
+        row('Total', { ...summary, balance: data.reduce((s, i) => s + (i.balance || 0), 0) }),
+      ],
+    }]
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -40,9 +53,7 @@ export default function PurchaseReport() {
           <h1 className="text-2xl font-bold text-slate-800">Purchase Report</h1>
           <p className="text-sm text-slate-500 mt-0.5">Purchase analysis for the selected period</p>
         </div>
-        <button className="bg-gray-100 hover:bg-gray-200 text-slate-700 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
-          <Download className="h-4 w-4" /> Export
-        </button>
+        <ExportButton fileName={`purchase_report_${startDate}_to_${endDate}`} sheets={exportSheets} disabled={loading || !data.length} />
       </div>
 
       <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">

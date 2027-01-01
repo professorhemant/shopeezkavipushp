@@ -1,12 +1,12 @@
 import { up, splitGst } from '../../utils/money'
-import { useEffect, useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Search, Plus, Minus, Trash2, ShoppingCart, CreditCard,
   Smartphone, Banknote, Building2, CheckCircle, Printer, X, Package
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { productAPI, saleAPI, customerAPI, categoryAPI } from '../../api'
-import { formatCurrency } from '../../utils/formatters'
+import { formatCurrency, localDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 
 const PAYMENT_MODES = [
@@ -18,13 +18,18 @@ const PAYMENT_MODES = [
 
 const CASH_DENOMS = [100, 200, 500, 1000, 2000]
 
+const PAGE_SIZE = 30
+
+// Tag prices include GST, as on the invoice pages and the server: the customer pays the tag price
 function calcCartItem(item) {
-  const { tax, total } = splitGst(item.price * item.qty, item.tax_rate)
-  return { ...item, total, tax_amount: tax }
+  const { taxable, tax, total } = splitGst(item.price * item.qty, item.tax_rate, true)
+  return { ...item, total, taxable, tax_amount: tax }
 }
 
 export default function POS() {
   const [products, setProducts] = useState([])
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(1)
   const [categories, setCategories] = useState([])
   const [customers, setCustomers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -35,84 +40,127 @@ export default function POS() {
   const [customerSearch, setCustomerSearch] = useState('')
   const [paymentMode, setPaymentMode] = useState('cash')
   const [cashGiven, setCashGiven] = useState(0)
-  const [splitPayments, setSplitPayments] = useState([])
-  const [isSplit, setIsSplit] = useState(false)
   const [processing, setProcessing] = useState(false)
+  const [printing, setPrinting] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
   const [lastSale, setLastSale] = useState(null)
+  const latestLoad = useRef(0)
+
+  // The shop has more products than one request can carry, so the server does the searching
+  const loadProducts = useCallback(async (pageNo) => {
+    const mine = ++latestLoad.current
+    try {
+      const { data } = await productAPI.getAll({
+        limit: PAGE_SIZE, page: pageNo, with_images: true,
+        search: search.trim() || undefined, category_id: categoryFilter || undefined,
+      })
+      if (mine !== latestLoad.current) return // a newer search has started
+      setProducts((prev) => (pageNo === 1 ? data.data : [...prev, ...data.data]))
+      setPage(pageNo)
+      setPages(data.pagination?.pages || 1)
+    } catch {
+      if (mine === latestLoad.current) toast.error('Failed to load products')
+    } finally {
+      setLoading(false)
+    }
+  }, [search, categoryFilter])
 
   useEffect(() => {
-    Promise.all([
-      productAPI.getAll({ limit: 500, status: 'active' }),
-      categoryAPI.getAll(),
-      customerAPI.getAll({ limit: 200 }),
-    ]).then(([pRes, cRes, custRes]) => {
-      setProducts(pRes.data.products || pRes.data.results || pRes.data || [])
-      setCategories(cRes.data.categories || cRes.data || [])
-      setCustomers(custRes.data.customers || custRes.data.results || custRes.data || [])
-    }).catch(() => toast.error('Failed to load POS data'))
-      .finally(() => setLoading(false))
+    const timer = setTimeout(() => loadProducts(1), 250)
+    return () => clearTimeout(timer)
+  }, [loadProducts])
+
+  useEffect(() => {
+    categoryAPI.getAll({ limit: 500 }).then(({ data }) => setCategories(data.data || [])).catch(() => {})
   }, [])
 
-  const filteredProducts = products.filter((p) => {
-    const matchSearch = !search || (p.name + (p.sku || '')).toLowerCase().includes(search.toLowerCase())
-    const matchCat = !categoryFilter || String(p.category) === String(categoryFilter)
-    return matchSearch && matchCat
-  })
+  useEffect(() => {
+    const q = customerSearch.trim()
+    if (!q) { setCustomers([]); return undefined }
+    let current = true
+    const timer = setTimeout(() => {
+      customerAPI.getAll({ search: q, limit: 10 })
+        .then(({ data }) => { if (current) setCustomers(data.data || []) })
+        .catch(() => {})
+    }, 250)
+    return () => { current = false; clearTimeout(timer) }
+  }, [customerSearch])
+
+  const setQty = (productId, qty) => setCart((prev) => prev.map((i) => (i.product_id === productId ? calcCartItem({ ...i, qty }) : i)))
 
   const addToCart = (product) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.product === product.id)
-      if (existing) {
-        return prev.map((i) => i.product === product.id ? calcCartItem({ ...i, qty: i.qty + 1 }) : i)
-      }
-      return [...prev, calcCartItem({
-        product: product.id, product_name: product.name,
-        price: up(product.sale_price), qty: 1,
-        tax_rate: product.tax_rate || 0, unit: product.unit_symbol || 'pcs',
-      })]
-    })
+    const stock = product.track_inventory === false ? Infinity : parseFloat(product.stock || 0)
+    const inCart = cart.find((i) => i.product_id === product.id)
+    if ((inCart?.qty || 0) + 1 > stock) {
+      toast.error(stock > 0 ? `Only ${stock} of ${product.name} in stock` : `${product.name} is out of stock`)
+      return
+    }
+    if (inCart) { setQty(product.id, inCart.qty + 1); return }
+    setCart((prev) => [...prev, calcCartItem({
+      product_id: product.id, product_name: product.name, stock,
+      price: up(product.sale_price), qty: 1, tax_rate: parseFloat(product.tax_rate) || 0,
+    })])
   }
 
-  const updateQty = (productId, delta) => {
-    setCart((prev) => prev
-      .map((i) => i.product === productId ? calcCartItem({ ...i, qty: Math.max(1, i.qty + delta) }) : i)
-    )
+  const updateQty = (item, delta) => {
+    const qty = item.qty + delta
+    if (qty < 1) return
+    if (qty > item.stock) { toast.error(`Only ${item.stock} of ${item.product_name} in stock`); return }
+    setQty(item.product_id, qty)
   }
 
-  const removeFromCart = (productId) => setCart((prev) => prev.filter((i) => i.product !== productId))
+  // A barcode scanner types the code and presses Enter
+  const handleScan = async (e) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    const code = e.currentTarget.value.trim()
+    if (!code) return
+    try {
+      const { data } = await productAPI.getAll({ search: code, limit: 500 })
+      const same = (v) => (v || '').toLowerCase() === code.toLowerCase()
+      const found = data.data.find((p) => same(p.barcode)) || data.data.find((p) => same(p.sku))
+      if (!found) { toast.error('No product in stock with this barcode or SKU'); return }
+      addToCart(found)
+      setSearch('')
+    } catch {
+      toast.error('Could not look up the barcode')
+    }
+  }
 
-  const clearCart = () => { setCart([]); setSelectedCustomer(null); setCashGiven(0) }
+  const removeFromCart = (productId) => setCart((prev) => prev.filter((i) => i.product_id !== productId))
+
+  const clearCart = () => { setCart([]); setSelectedCustomer(null); setCustomerSearch(''); setCashGiven(0) }
 
   const totals = cart.reduce((acc, item) => ({
-    subtotal: acc.subtotal + item.price * item.qty,
+    taxable: acc.taxable + item.taxable,
     tax: acc.tax + item.tax_amount,
     total: acc.total + item.total,
-  }), { subtotal: 0, tax: 0, total: 0 })
+  }), { taxable: 0, tax: 0, total: 0 })
 
   const change = Math.max(0, cashGiven - totals.total)
 
   const handleCompleteSale = async () => {
     if (cart.length === 0) { toast.error('Cart is empty'); return }
+    if (paymentMode === 'cash' && cashGiven > 0 && cashGiven < totals.total) {
+      toast.error('Cash given is less than the total. For part payment use Create Invoice.')
+      return
+    }
     setProcessing(true)
     try {
       const { data } = await saleAPI.create({
-        customer: selectedCustomer?.id,
-        invoice_date: new Date().toISOString().slice(0, 10),
-        items: cart.map(({ product, qty, price, tax_rate, unit, total }) => ({
-          product, qty, price, tax_rate, unit, total,
+        customer_id: selectedCustomer?.id || null,
+        customer_name: selectedCustomer?.name || customerSearch.trim() || 'Walk-in',
+        invoice_date: localDate(),
+        items: cart.map((i) => ({
+          product_id: i.product_id, product_name: i.product_name, quantity: i.qty, unit_price: i.price, tax_rate: i.tax_rate,
         })),
-        total_amount: totals.total,
-        paid_amount: totals.total,
-        balance_amount: 0,
-        payment_mode: paymentMode,
-        payment_status: 'paid',
-        source: 'pos',
+        // What the bill comes to, not the cash handed over: the rest goes back as change
+        payments: [{ mode: paymentMode, amount: totals.total }],
       })
-      setLastSale(data.sale || data)
+      setLastSale(data.data)
       setShowSuccess(true)
       clearCart()
-      toast.success('Sale completed!')
+      loadProducts(1)
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Sale failed')
     } finally {
@@ -120,9 +168,21 @@ export default function POS() {
     }
   }
 
-  const filteredCustomers = customerSearch
-    ? customers.filter((c) => (c.name + c.phone).toLowerCase().includes(customerSearch.toLowerCase()))
-    : customers.slice(0, 5)
+  const printReceipt = async () => {
+    const tab = window.open('', '_blank') // opened on the tap itself, or phones block it
+    setPrinting(true)
+    try {
+      const { data } = await saleAPI.generatePDF(lastSale.id)
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
+      if (tab) tab.location.href = url
+      else window.location.href = url
+    } catch {
+      tab?.close()
+      toast.error('Could not open the receipt. You can print it from All Invoices.')
+    } finally {
+      setPrinting(false)
+    }
+  }
 
   if (loading) return <LoadingSpinner fullscreen />
 
@@ -134,7 +194,7 @@ export default function POS() {
           <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input type="text" placeholder="Search products or scan barcode..." value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)} onKeyDown={handleScan}
               className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 bg-white" />
           </div>
           <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}
@@ -145,18 +205,18 @@ export default function POS() {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {filteredProducts.length === 0 ? (
+          {products.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40 text-gray-400">
               <Package className="h-8 w-8 mb-2 text-gray-300" />
               <p className="text-sm">No products found</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-              {filteredProducts.map((p) => (
+              {products.map((p) => (
                 <button key={p.id} onClick={() => addToCart(p)}
                   className="bg-white rounded-xl p-3 shadow-sm border border-slate-100 hover:border-amber-300 hover:shadow-md transition-all text-left active:scale-95">
-                  {p.image ? (
-                    <img src={p.image} alt={p.name} className="w-full h-20 object-cover rounded-lg mb-2" />
+                  {p.images?.[0] ? (
+                    <img src={p.images[0]} alt={p.name} className="w-full h-20 object-cover rounded-lg mb-2" />
                   ) : (
                     <div className="w-full h-20 bg-gray-100 rounded-lg mb-2 flex items-center justify-center">
                       <Package className="h-6 w-6 text-gray-300" />
@@ -164,14 +224,18 @@ export default function POS() {
                   )}
                   <p className="text-xs font-medium text-slate-800 truncate">{p.name}</p>
                   <p className="text-sm font-bold text-amber-600 mt-0.5">{formatCurrency(p.sale_price)}</p>
-                  {p.current_stock !== undefined && (
-                    <p className={`text-xs mt-0.5 ${p.current_stock <= 0 ? 'text-red-500' : 'text-gray-400'}`}>
-                      Stock: {p.current_stock}
+                  {p.track_inventory !== false && (
+                    <p className={`text-xs mt-0.5 ${p.stock <= 0 ? 'text-red-500' : 'text-gray-400'}`}>
+                      Stock: {parseFloat(p.stock || 0)}
                     </p>
                   )}
                 </button>
               ))}
             </div>
+          )}
+          {page < pages && (
+            <button onClick={() => loadProducts(page + 1)}
+              className="w-full mt-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm text-slate-700">Show more products</button>
           )}
         </div>
       </div>
@@ -186,9 +250,9 @@ export default function POS() {
               onChange={(e) => { setCustomerSearch(e.target.value); setSelectedCustomer(null) }}
               placeholder="Customer (optional)"
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
-            {!selectedCustomer && customerSearch && filteredCustomers.length > 0 && (
+            {!selectedCustomer && customerSearch && customers.length > 0 && (
               <div className="absolute top-full left-0 right-0 bg-white border border-slate-200 rounded-lg shadow-lg z-30 max-h-32 overflow-y-auto mt-1">
-                {filteredCustomers.map((c) => (
+                {customers.map((c) => (
                   <button key={c.id} onClick={() => { setSelectedCustomer(c); setCustomerSearch('') }}
                     className="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-xs">
                     {c.name} · {c.phone}
@@ -208,16 +272,16 @@ export default function POS() {
               <p className="text-xs">Click products to add</p>
             </div>
           ) : cart.map((item) => (
-            <div key={item.product} className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg">
+            <div key={item.product_id} className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg">
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-slate-800 truncate">{item.product_name}</p>
                 <p className="text-xs text-gray-400">{formatCurrency(item.price)} × {item.qty}</p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <button onClick={() => updateQty(item.product, -1)} className="w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center"><Minus className="h-3 w-3" /></button>
+                <button onClick={() => updateQty(item, -1)} className="w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center"><Minus className="h-3 w-3" /></button>
                 <span className="text-xs font-bold w-5 text-center">{item.qty}</span>
-                <button onClick={() => updateQty(item.product, 1)} className="w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center"><Plus className="h-3 w-3" /></button>
-                <button onClick={() => removeFromCart(item.product)} className="w-6 h-6 rounded-full bg-red-100 hover:bg-red-200 flex items-center justify-center ml-1"><Trash2 className="h-3 w-3 text-red-500" /></button>
+                <button onClick={() => updateQty(item, 1)} className="w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center"><Plus className="h-3 w-3" /></button>
+                <button onClick={() => removeFromCart(item.product_id)} className="w-6 h-6 rounded-full bg-red-100 hover:bg-red-200 flex items-center justify-center ml-1"><Trash2 className="h-3 w-3 text-red-500" /></button>
               </div>
               <p className="text-xs font-bold text-slate-800 w-16 text-right shrink-0">{formatCurrency(item.total)}</p>
             </div>
@@ -226,8 +290,8 @@ export default function POS() {
 
         {/* Totals */}
         <div className="border-t border-slate-100 p-3 space-y-1 text-sm">
-          <div className="flex justify-between text-slate-500"><span>Subtotal</span><span>{formatCurrency(totals.subtotal)}</span></div>
-          <div className="flex justify-between text-slate-500"><span>GST</span><span>{formatCurrency(totals.tax)}</span></div>
+          <div className="flex justify-between text-slate-500"><span>Before GST</span><span>{formatCurrency(totals.taxable)}</span></div>
+          <div className="flex justify-between text-slate-500"><span>GST (included)</span><span>{formatCurrency(totals.tax)}</span></div>
           <div className="flex justify-between font-bold text-lg border-t border-slate-100 pt-2 mt-2">
             <span>Total</span><span className="text-amber-600">{formatCurrency(totals.total)}</span>
           </div>
@@ -254,7 +318,7 @@ export default function POS() {
                     +{d}
                   </button>
                 ))}
-                <button onClick={() => setCashGiven(Math.ceil(totals.total / 10) * 10)}
+                <button onClick={() => setCashGiven(totals.total)}
                   className="text-xs bg-amber-50 hover:bg-amber-100 text-amber-700 px-2 py-1 rounded font-medium">Exact</button>
               </div>
               <div className="relative">
@@ -296,10 +360,10 @@ export default function POS() {
             </div>
             <h3 className="font-bold text-slate-800 text-lg mb-1">Sale Completed!</h3>
             <p className="text-slate-500 text-sm mb-1">Invoice #{lastSale?.invoice_no || lastSale?.id}</p>
-            <p className="text-2xl font-bold text-amber-600 mb-4">{formatCurrency(lastSale?.total_amount)}</p>
+            <p className="text-2xl font-bold text-amber-600 mb-4">{formatCurrency(lastSale?.total)}</p>
             <div className="flex gap-3">
               <button onClick={() => setShowSuccess(false)} className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm">New Sale</button>
-              <button className="flex-1 bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2">
+              <button onClick={printReceipt} disabled={printing} className="flex-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2">
                 <Printer className="h-4 w-4" /> Print Receipt
               </button>
             </div>

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Download, FileSpreadsheet } from 'lucide-react'
+import { FileSpreadsheet } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { gstAPI } from '../../api'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import ExportButton from '../../components/common/ExportButton'
+import { up } from '../../utils/money'
 
 const currentYear = new Date().getFullYear()
 const currentMonth = new Date().getMonth() + 1
@@ -38,6 +40,17 @@ export default function GSTReport() {
   const b2c = data?.b2c || []
   const summary = data?.summary || {}
 
+  const exportSheets = () => {
+    const tax = (r) => ({ 'Taxable (₹)': up(r.taxable), 'CGST (₹)': up(r.cgst), 'SGST (₹)': up(r.sgst), 'IGST (₹)': up(r.igst) })
+    return [
+      { name: 'Summary', rows: [{ Month: `${months[month - 1]} ${year}`, Invoices: summary.invoice_count, ...tax({ ...summary, taxable: summary.taxable_value }) }] },
+      { name: 'With GSTIN', rows: b2b.map((r) => ({
+        'Invoice No': r.invoice_no, Date: formatDate(r.date), Party: r.party_name || '', GSTIN: r.party_gstin, ...tax(r), 'Total (₹)': up(r.total),
+      })) },
+      { name: 'Without GSTIN', rows: b2c.map((r) => ({ 'GST Rate (%)': r.tax_rate, ...tax(r), 'Total (₹)': up(r.total) })) },
+    ]
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -45,9 +58,7 @@ export default function GSTReport() {
           <h1 className="text-2xl font-bold text-slate-800">GST Reports</h1>
           <p className="text-sm text-slate-500 mt-0.5">GSTR-1, GSTR-2 and GST analytics</p>
         </div>
-        <button className="bg-gray-100 hover:bg-gray-200 text-slate-700 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
-          <Download className="h-4 w-4" /> Export JSON
-        </button>
+        <ExportButton fileName={`${reportType}_${year}-${String(month).padStart(2, '0')}`} sheets={exportSheets} disabled={loading || (!b2b.length && !b2c.length)} />
       </div>
 
       <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">

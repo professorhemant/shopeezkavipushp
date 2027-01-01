@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Download, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { reportAPI } from '../../api'
 import { formatCurrency, formatDate, localDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import ExportButton from '../../components/common/ExportButton'
+import { up } from '../../utils/money'
 
 const today = new Date()
 const firstOfMonth = localDate(new Date(today.getFullYear(), today.getMonth(), 1))
@@ -39,6 +41,20 @@ export default function SalesReport() {
 
   useEffect(() => { fetchReport() }, [startDate, endDate, groupBy])
 
+  const exportSheets = () => {
+    const row = (period, r) => ({
+      Period: period, Invoices: r.count, 'Revenue (₹)': up(r.total), 'Taxable (₹)': up(r.taxable_amount), 'GST (₹)': up(r.tax), 'Discount (₹)': up(r.discount),
+    })
+    const sum = (key) => data.reduce((s, i) => s + (i[key] || 0), 0)
+    return [{
+      name: 'Sales',
+      rows: [
+        ...data.map((r) => row(periodLabel(r.period, groupBy), r)),
+        row('Total', { ...summary, taxable_amount: sum('taxable_amount'), discount: sum('discount') }),
+      ],
+    }]
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -46,9 +62,7 @@ export default function SalesReport() {
           <h1 className="text-2xl font-bold text-slate-800">Sales Report</h1>
           <p className="text-sm text-slate-500 mt-0.5">Sales analysis for the selected period</p>
         </div>
-        <button className="bg-gray-100 hover:bg-gray-200 text-slate-700 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
-          <Download className="h-4 w-4" /> Export
-        </button>
+        <ExportButton fileName={`sales_report_${startDate}_to_${endDate}`} sheets={exportSheets} disabled={loading || !data.length} />
       </div>
 
       <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">

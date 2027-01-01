@@ -1809,8 +1809,12 @@ export default function Products() {
   const handleExport = async () => {
     setExporting(true)
     try {
-      const { data } = await productAPI.getAll({ limit: 5000, is_active: tab === 'active' })
-      const rows = data.data || data.products || data.results || []
+      const rows = []
+      for (let page = 1, pages = 1; page <= pages; page++) { // the server sends at most 500 at a time
+        const { data } = await productAPI.getAll({ limit: 500, page, is_active: tab === 'active' })
+        rows.push(...(data.data || []))
+        pages = data.pagination?.pages || 1
+      }
       const sheetData = rows.map((p) => ({
         'Name': p.name || '',
         'SKU': p.sku || '',
@@ -1819,7 +1823,7 @@ export default function Products() {
         'Category': p.category?.name || p.Category?.name || '',
         'Brand': p.brand?.name || p.Brand?.name || '',
         'Purchase Price (₹)': up(p.purchase_price),
-        'Selling Price (₹)': up(p.sell_price || p.selling_price),
+        'Selling Price (₹)': up(p.sale_price),
         'MRP (₹)': parseFloat(p.mrp || 0),
         'Tax Type': p.tax_type || '',
         'Tax Rate (%)': parseFloat(p.tax_rate || 0),
