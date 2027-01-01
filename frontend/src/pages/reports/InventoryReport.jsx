@@ -16,13 +16,8 @@ export default function InventoryReport() {
     setLoading(true)
     try {
       const { data: d } = await reportAPI.getInventory({ filter })
-      const items = d.inventory || d.data || d || []
-      setData(items)
-      setSummary({
-        total_items: d.total_items || items.length,
-        total_value: d.total_value || items.reduce((s, i) => s + parseFloat(i.stock_value || 0), 0),
-        low_stock: d.low_stock_count || items.filter((i) => i.is_low_stock).length,
-      })
+      setData(d.data || [])
+      setSummary(d.summary || {})
     } catch {
       toast.error('Failed to load inventory report')
     } finally {
@@ -58,6 +53,12 @@ export default function InventoryReport() {
           </div>
         ))}
       </div>
+
+      {summary.in_stock_without_cost > 0 && (
+        <p className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 text-sm text-amber-900">
+          {summary.in_stock_without_cost} items in stock have no purchase price and are counted as ₹0, so the real inventory value is higher.
+        </p>
+      )}
 
       <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
         <div className="flex flex-wrap gap-3">
@@ -105,12 +106,12 @@ export default function InventoryReport() {
                     <td className="px-4 py-3 text-slate-500 font-mono text-xs">{item.sku || '-'}</td>
                     <td className="px-4 py-3 text-slate-600">{item.category_name || '-'}</td>
                     <td className="px-4 py-3 text-right">
-                      <span className={`font-semibold ${item.is_low_stock || item.current_stock < (item.min_stock || 0) ? 'text-red-600' : 'text-slate-800'}`}>
-                        {item.current_stock ?? item.stock_qty ?? 0}
+                      <span className={`font-semibold ${item.is_low_stock || item.current_stock <= 0 ? 'text-red-600' : 'text-slate-800'}`}>
+                        {item.current_stock}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right text-slate-600">{item.min_stock || 0}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">{formatCurrency(item.purchase_price || item.unit_cost)}</td>
+                    <td className="px-4 py-3 text-right text-slate-600">{item.purchase_price > 0 ? formatCurrency(item.purchase_price) : '-'}</td>
                     <td className="px-4 py-3 text-right font-semibold text-slate-800">{formatCurrency(item.stock_value || 0)}</td>
                   </tr>
                 ))}

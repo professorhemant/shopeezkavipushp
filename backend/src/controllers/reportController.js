@@ -1,144 +1,111 @@
 'use strict';
 
 const { Op, fn, col, literal } = require('sequelize');
-const { Sale, SaleItem, Purchase, PurchaseItem, Product, Customer, Supplier, sequelize } = require('../models');
+const { Sale, SaleItem, Product, Customer } = require('../models');
 
-const dateWhere = (from, to, field = 'invoice_date') => ({
-  [field]: { [Op.between]: [new Date(from), new Date(to)] },
-});
+const { reportPeriod, select } = require('../utils/reportQuery');
+
+// Money excluding GST, worked out the same way as the Profit & Loss report
+const SALE_TAX = '(s.cgst + s.sgst + s.igst + s.cess)';
 
 /**
- * GET /reports/sales
+ * GET /reports/sales?start_date=&end_date=&group_by=day|week|month
+ * Confirmed invoices only, as in Profit & Loss. A week is shown by its Monday.
  */
 const getSalesReport = async (req, res, next) => {
   try {
-    const { from_date, to_date, group_by = 'day', customer_id } = req.query;
-    if (!from_date || !to_date) return res.status(400).json({ success: false, message: 'from_date and to_date required.' });
+    const range = reportPeriod(req.query);
+    if (range.error) return res.status(400).json({ success: false, message: range.error });
 
-    const where = {
-      firm_id: req.firmId,
-      status: { [Op.in]: ['confirmed', 'completed'] },
-      ...dateWhere(from_date, to_date),
-    };
-    if (customer_id) where.customer_id = customer_id;
+    const period = {
+      month: "DATE_FORMAT(s.invoice_date, '%Y-%m')",
+      week: "DATE_FORMAT(DATE_SUB(s.invoice_date, INTERVAL WEEKDAY(s.invoice_date) DAY), '%Y-%m-%d')",
+    }[req.query.group_by] || "DATE_FORMAT(s.invoice_date, '%Y-%m-%d')";
 
-    let groupFn, orderFn;
-    switch (group_by) {
-      case 'month':
-        groupFn = [fn('YEAR', col('invoice_date')), fn('MONTH', col('invoice_date'))];
-        orderFn = [[fn('YEAR', col('invoice_date')), 'ASC'], [fn('MONTH', col('invoice_date')), 'ASC']];
-        break;
-      case 'week':
-        groupFn = [fn('YEARWEEK', col('invoice_date'))];
-        orderFn = [[fn('YEARWEEK', col('invoice_date')), 'ASC']];
-        break;
-      default:
-        groupFn = [fn('DATE', col('invoice_date'))];
-        orderFn = [[fn('DATE', col('invoice_date')), 'ASC']];
-    }
+    const data = await select(
+      `SELECT ${period} AS period,
+              COUNT(*) AS count,
+              SUM(s.total) AS total,
+              SUM(s.total - ${SALE_TAX}) AS taxable_amount,
+              SUM(${SALE_TAX}) AS tax,
+              SUM(s.discount_amount) AS discount,
+              SUM(s.balance) AS outstanding
+         FROM sales s
+        WHERE s.firm_id = :firmId AND s.status = 'confirmed' AND s.invoice_date BETWEEN :from AND :to
+          ${req.query.customer_id ? 'AND s.customer_id = :customerId' : ''}
+        GROUP BY period ORDER BY period`,
+      { firmId: req.firmId, from: range.from, to: range.to, customerId: req.query.customer_id || null });
 
-    const summary = await Sale.findAll({
-      where,
-      attributes: [
-        ...groupFn.map((g, i) => [g, `period_${i}`]),
-        [fn('COUNT', col('id')), 'count'],
-        [fn('SUM', col('grand_total')), 'revenue'],
-        [fn('SUM', col('tax_amount')), 'tax'],
-        [fn('SUM', col('discount_amount')), 'discount'],
-        [fn('SUM', col('balance_due')), 'outstanding'],
-      ],
-      group: groupFn,
-      order: orderFn,
-      raw: true,
-    });
-
-    const overall = await Sale.findOne({
-      where,
-      attributes: [
-        [fn('COUNT', col('id')), 'total_bills'],
-        [fn('SUM', col('grand_total')), 'total_revenue'],
-        [fn('SUM', col('tax_amount')), 'total_tax'],
-        [fn('SUM', col('discount_amount')), 'total_discount'],
-        [fn('SUM', col('balance_due')), 'total_outstanding'],
-      ],
-      raw: true,
-    });
-
-    return res.status(200).json({ success: true, data: summary, overall });
+    return res.status(200).json({ success: true, data });
   } catch (err) {
     next(err);
   }
 };
 
 /**
- * GET /reports/purchases
+ * GET /reports/purchases?start_date=&end_date=
  */
 const getPurchaseReport = async (req, res, next) => {
   try {
-    const { from_date, to_date, supplier_id } = req.query;
-    if (!from_date || !to_date) return res.status(400).json({ success: false, message: 'from_date and to_date required.' });
+    const range = reportPeriod(req.query);
+    if (range.error) return res.status(400).json({ success: false, message: range.error });
 
-    const where = {
-      firm_id: req.firmId,
-      status: { [Op.notIn]: ['cancelled'] },
-      ...dateWhere(from_date, to_date, 'bill_date'),
-    };
-    if (supplier_id) where.supplier_id = supplier_id;
+    const data = await select(
+      `SELECT DATE_FORMAT(p.bill_date, '%Y-%m-%d') AS period,
+              COUNT(*) AS count,
+              SUM(p.total) AS total,
+              SUM(p.cgst + p.sgst + p.igst) AS tax,
+              SUM(p.paid_amount) AS paid,
+              SUM(p.balance) AS balance
+         FROM purchases p
+        WHERE p.firm_id = :firmId AND p.status IN ('confirmed', 'received')
+          AND p.purchase_type = 'purchase_invoice' AND p.bill_date BETWEEN :from AND :to
+          ${req.query.supplier_id ? 'AND p.supplier_id = :supplierId' : ''}
+        GROUP BY period ORDER BY period`,
+      { firmId: req.firmId, from: range.from, to: range.to, supplierId: req.query.supplier_id || null });
 
-    const summary = await Purchase.findAll({
-      where,
-      attributes: [
-        [fn('DATE', col('bill_date')), 'date'],
-        [fn('COUNT', col('id')), 'count'],
-        [fn('SUM', col('grand_total')), 'total'],
-        [fn('SUM', col('tax_amount')), 'tax'],
-      ],
-      group: [fn('DATE', col('bill_date'))],
-      order: [[fn('DATE', col('bill_date')), 'ASC']],
-      raw: true,
-    });
-
-    const overall = await Purchase.findOne({
-      where,
-      attributes: [
-        [fn('COUNT', col('id')), 'total_bills'],
-        [fn('SUM', col('grand_total')), 'total_amount'],
-        [fn('SUM', col('tax_amount')), 'total_tax'],
-        [fn('SUM', col('balance_due')), 'total_outstanding'],
-      ],
-      raw: true,
-    });
-
-    return res.status(200).json({ success: true, data: summary, overall });
+    return res.status(200).json({ success: true, data });
   } catch (err) {
     next(err);
   }
 };
 
 /**
- * GET /reports/inventory
+ * GET /reports/inventory?filter=all|active|low_stock|out_of_stock
+ * The summary always covers the whole inventory; the filter narrows the list.
+ * Sold-out products are archived automatically, so only `active` hides those.
  */
 const getInventoryReport = async (req, res, next) => {
   try {
-    const products = await Product.findAll({
-      where: { firm_id: req.firmId, is_active: true },
-      attributes: ['id', 'name', 'sku', 'current_stock', 'min_stock', 'purchase_price', 'selling_price',
-        [literal('`current_stock` * `purchase_price`'), 'stock_value'],
-        [literal('(`selling_price` - `purchase_price`) * `current_stock`'), 'potential_profit'],
-      ],
-      order: [['name', 'ASC']],
-    });
+    const rows = await select(
+      `SELECT p.id, p.name, p.sku, c.name AS category_name, p.is_active,
+              p.stock AS current_stock, p.min_stock, p.purchase_price, p.sale_price,
+              GREATEST(p.stock, 0) * p.purchase_price AS stock_value
+         FROM products p
+         LEFT JOIN categories c ON c.id = p.category_id
+        WHERE p.firm_id = :firmId
+        ORDER BY p.name`,
+      { firmId: req.firmId });
 
-    const totalValue = products.reduce((s, p) => s + (parseFloat(p.current_stock || 0) * parseFloat(p.purchase_price || 0)), 0);
-    const lowStock = products.filter((p) => parseFloat(p.current_stock || 0) <= parseFloat(p.min_stock || 0)).length;
+    const items = rows.map((r) => ({
+      ...r,
+      is_active: !!r.is_active,
+      is_low_stock: !!r.is_active && r.current_stock > 0 && r.current_stock <= r.min_stock,
+    }));
+    const keep = {
+      active: (i) => i.is_active,
+      low_stock: (i) => i.is_low_stock,
+      out_of_stock: (i) => i.current_stock <= 0,
+    }[req.query.filter] || (() => true);
 
     return res.status(200).json({
       success: true,
-      data: products,
+      data: items.filter(keep),
       summary: {
-        total_products: products.length,
-        total_stock_value: parseFloat(totalValue.toFixed(2)),
-        low_stock_count: lowStock,
+        total_items: items.length,
+        total_value: items.reduce((s, i) => s + i.stock_value, 0),
+        low_stock: items.filter((i) => i.is_low_stock).length,
+        in_stock_without_cost: items.filter((i) => i.current_stock > 0 && !(i.purchase_price > 0)).length,
       },
     });
   } catch (err) {
@@ -262,68 +229,54 @@ const getProfitLossReport = async (req, res, next) => {
 };
 
 /**
- * GET /reports/top-products
+ * GET /reports/top-products?start_date=&end_date=&limit=
  */
 const getTopProducts = async (req, res, next) => {
   try {
-    const { from_date, to_date, limit = 10 } = req.query;
-    const where = { firm_id: req.firmId };
-    if (from_date && to_date) {
-      where.invoice_date = { [Op.between]: [new Date(from_date), new Date(to_date)] };
-    }
+    const range = reportPeriod(req.query);
+    if (range.error) return res.status(400).json({ success: false, message: range.error });
 
-    const products = await SaleItem.findAll({
-      where: { firm_id: req.firmId },
-      attributes: [
-        'product_id', 'product_name',
-        [fn('SUM', col('quantity')), 'total_qty'],
-        [fn('SUM', col('total')), 'total_revenue'],
-        [fn('COUNT', col('sale_id')), 'order_count'],
-      ],
-      include: [{
-        model: Sale, as: 'Sale',
-        where: { firm_id: req.firmId, status: { [Op.in]: ['confirmed', 'completed'] }, ...(from_date && to_date ? { invoice_date: { [Op.between]: [new Date(from_date), new Date(to_date)] } } : {}) },
-        attributes: [],
-        required: true,
-      }],
-      group: ['product_id', 'product_name'],
-      order: [[fn('SUM', col('quantity')), 'DESC']],
-      limit: parseInt(limit),
-      raw: true,
-    });
+    const data = await select(
+      `SELECT si.product_id AS id, si.product_name AS name,
+              SUM(si.quantity) AS total_quantity,
+              SUM(si.total) AS total_sales,
+              COUNT(DISTINCT si.sale_id) AS invoice_count
+         FROM sale_items si
+         JOIN sales s ON s.id = si.sale_id
+        WHERE s.firm_id = :firmId AND s.status = 'confirmed' AND s.invoice_date BETWEEN :from AND :to
+        GROUP BY si.product_id, si.product_name
+        ORDER BY total_quantity DESC, total_sales DESC LIMIT :limit`,
+      { firmId: req.firmId, from: range.from, to: range.to, limit: range.limit });
 
-    return res.status(200).json({ success: true, data: products });
+    return res.status(200).json({ success: true, data });
   } catch (err) {
     next(err);
   }
 };
 
 /**
- * GET /reports/top-customers
+ * GET /reports/top-customers?start_date=&end_date=&limit=
+ * Bills with no customer record are grouped by the name typed on them.
  */
 const getTopCustomers = async (req, res, next) => {
   try {
-    const { from_date, to_date, limit = 10 } = req.query;
-    const where = {
-      firm_id: req.firmId,
-      status: { [Op.in]: ['confirmed', 'completed'] },
-    };
-    if (from_date && to_date) where.invoice_date = { [Op.between]: [new Date(from_date), new Date(to_date)] };
+    const range = reportPeriod(req.query);
+    if (range.error) return res.status(400).json({ success: false, message: range.error });
 
-    const customers = await Sale.findAll({
-      where,
-      attributes: [
-        'customer_id',
-        [fn('COUNT', col('id')), 'total_orders'],
-        [fn('SUM', col('grand_total')), 'total_revenue'],
-      ],
-      include: [{ model: Customer, as: 'customer', attributes: ['id', 'name', 'phone', 'email'] }],
-      group: ['customer_id', 'customer.id', 'customer.name', 'customer.phone', 'customer.email'],
-      order: [[fn('SUM', col('grand_total')), 'DESC']],
-      limit: parseInt(limit),
-    });
+    const data = await select(
+      `SELECT s.customer_id AS id,
+              MAX(COALESCE(c.name, s.customer_name, 'Walk-in')) AS name,
+              MAX(COALESCE(c.phone, s.customer_phone)) AS phone,
+              COUNT(*) AS invoice_count,
+              SUM(s.total) AS total_sales
+         FROM sales s
+         LEFT JOIN customers c ON c.id = s.customer_id
+        WHERE s.firm_id = :firmId AND s.status = 'confirmed' AND s.invoice_date BETWEEN :from AND :to
+        GROUP BY s.customer_id, CASE WHEN s.customer_id IS NULL THEN s.customer_name END
+        ORDER BY total_sales DESC LIMIT :limit`,
+      { firmId: req.firmId, from: range.from, to: range.to, limit: range.limit });
 
-    return res.status(200).json({ success: true, data: customers });
+    return res.status(200).json({ success: true, data });
   } catch (err) {
     next(err);
   }

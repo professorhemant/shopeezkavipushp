@@ -16,7 +16,7 @@ export default function Payables() {
   useEffect(() => {
     accountingAPI.getPayables()
       .then(({ data: d }) => {
-        const items = d.payables || d || []
+        const items = d.data || []
         setData(items)
         setSummary({ total: items.reduce((s, i) => s + parseFloat(i.outstanding || 0), 0), count: items.length })
       })
@@ -75,12 +75,12 @@ export default function Payables() {
               </thead>
               <tbody>
                 {filtered.map((r) => (
-                  <tr key={r.supplier_id || r.id} className="border-b hover:bg-slate-50 cursor-pointer" onClick={() => navigate(`/suppliers/${r.supplier_id || r.id}`)}>
+                  <tr key={r.supplier_id || r.supplier_name} className={`border-b hover:bg-slate-50 ${r.supplier_id ? 'cursor-pointer' : ''}`} onClick={() => r.supplier_id && navigate(`/suppliers/${r.supplier_id}`)}>
                     <td className="px-4 py-3 font-medium text-amber-600">{r.supplier_name}</td>
                     <td className="px-4 py-3 text-slate-600">{r.phone || '-'}</td>
-                    <td className="px-4 py-3 text-right text-slate-800">{formatCurrency(r.total_purchases || r.total)}</td>
-                    <td className="px-4 py-3 text-right text-green-700">{formatCurrency(r.total_paid || r.paid)}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-red-600">{formatCurrency(r.outstanding || r.balance)}</td>
+                    <td className="px-4 py-3 text-right text-slate-800">{formatCurrency(r.total_purchases)}</td>
+                    <td className="px-4 py-3 text-right text-green-700">{formatCurrency(r.total_paid)}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-red-600">{formatCurrency(r.outstanding)}</td>
                   </tr>
                 ))}
               </tbody>

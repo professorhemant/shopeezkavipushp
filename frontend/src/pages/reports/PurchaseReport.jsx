@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { Download, FileText } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { reportAPI } from '../../api'
-import { formatCurrency } from '../../utils/formatters'
+import { formatCurrency, formatDate, localDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 
 const today = new Date()
-const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0]
-const todayStr = today.toISOString().split('T')[0]
+const firstOfMonth = localDate(new Date(today.getFullYear(), today.getMonth(), 1))
+const todayStr = localDate(today)
 
 export default function PurchaseReport() {
   const [data, setData] = useState([])
@@ -20,13 +20,10 @@ export default function PurchaseReport() {
     setLoading(true)
     try {
       const { data: d } = await reportAPI.getPurchases({ start_date: startDate, end_date: endDate })
-      const items = d.report || d.data || d || []
+      const items = d.data || []
+      const sum = (key) => items.reduce((s, i) => s + (i[key] || 0), 0)
       setData(items)
-      setSummary({
-        count: d.total_bills || items.length,
-        total: d.total_amount || items.reduce((s, i) => s + parseFloat(i.total || 0), 0),
-        paid: d.total_paid || items.reduce((s, i) => s + parseFloat(i.paid || 0), 0),
-      })
+      setSummary({ count: sum('count'), total: sum('total'), paid: sum('paid') })
     } catch {
       toast.error('Failed to load purchase report')
     } finally {
@@ -84,7 +81,7 @@ export default function PurchaseReport() {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500 uppercase">
                 <tr>
-                  <th className="px-4 py-3 text-left">Period / Supplier</th>
+                  <th className="px-4 py-3 text-left">Bill Date</th>
                   <th className="px-4 py-3 text-right">Bills</th>
                   <th className="px-4 py-3 text-right">Total</th>
                   <th className="px-4 py-3 text-right">Paid</th>
@@ -94,11 +91,11 @@ export default function PurchaseReport() {
               <tbody>
                 {data.map((row, i) => (
                   <tr key={i} className="border-b hover:bg-slate-50">
-                    <td className="px-4 py-3 text-slate-800 font-medium">{row.period || row.supplier_name || row.date}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">{row.count || row.bills || 0}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-800">{formatCurrency(row.total || row.amount)}</td>
+                    <td className="px-4 py-3 text-slate-800 font-medium">{formatDate(row.period)}</td>
+                    <td className="px-4 py-3 text-right text-slate-600">{row.count}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-slate-800">{formatCurrency(row.total)}</td>
                     <td className="px-4 py-3 text-right text-green-700">{formatCurrency(row.paid)}</td>
-                    <td className="px-4 py-3 text-right text-red-600">{formatCurrency((row.total || 0) - (row.paid || 0))}</td>
+                    <td className="px-4 py-3 text-right text-red-600">{formatCurrency(row.balance)}</td>
                   </tr>
                 ))}
               </tbody>

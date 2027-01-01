@@ -12,5 +12,6 @@ router.get('/best-selling',     c.getBestSelling);
 router.get('/least-selling',    c.getLeastSelling);
 router.get('/latest-receipts',  c.getLatestReceipts);
 router.get('/security',         c.getSecuritySummary);
+router.get('/cash-received',    c.getCashReceived);
 
 module.exports = router;

@@ -1,7 +1,7 @@
 'use strict';
 
-const { Op, fn, col } = require('sequelize');
-const { Sale, SaleItem, Customer } = require('../models');
+const { Sale } = require('../models');
+const { reportPeriod, select } = require('../utils/reportQuery');
 const { calculateGST, getGSTRates } = require('../utils/gstUtils');
 
 // Static HSN code list (abbreviated)
@@ -42,70 +42,86 @@ const calculateGSTController = async (req, res, next) => {
 };
 
 /**
- * GET /gst/gstr1?from_date=&to_date=
+ * Invoices with a GSTIN are listed one by one (b2b); the rest are added up by
+ * tax rate (b2c). Amounts come from the item lines, where GST is worked out.
+ */
+const gstReturn = async (res, period, rows) => {
+  const KEYS = ['taxable', 'cgst', 'sgst', 'igst', 'total'];
+  const blank = () => Object.fromEntries(KEYS.map((k) => [k, 0]));
+  const addTo = (acc, r) => KEYS.forEach((k) => { acc[k] += r[k]; });
+  const b2b = new Map();
+  const b2c = new Map();
+  const totals = blank();
+  rows.forEach((r) => {
+    addTo(totals, r);
+    const [map, key, head] = r.party_gstin
+      ? [b2b, r.doc_id, { invoice_no: r.invoice_no, date: r.invoice_date, party_name: r.party_name, party_gstin: r.party_gstin }]
+      : [b2c, r.tax_rate, { tax_rate: r.tax_rate }];
+    if (!map.has(key)) map.set(key, { ...head, ...blank() });
+    addTo(map.get(key), r);
+  });
+  return res.status(200).json({
+    success: true,
+    data: {
+      period: { from_date: period.from, to_date: period.to },
+      b2b: [...b2b.values()],
+      b2c: [...b2c.values()].sort((x, y) => x.tax_rate - y.tax_rate),
+      summary: {
+        taxable_value: totals.taxable, cgst: totals.cgst, sgst: totals.sgst, igst: totals.igst,
+        invoice_count: new Set(rows.map((r) => r.doc_id)).size,
+      },
+    },
+  });
+};
+
+/**
+ * GET /gst/gstr1?month=&year=  (or from_date=&to_date=) - sales
  */
 const getGSTR1 = async (req, res, next) => {
   try {
-    const { from_date, to_date } = req.query;
-    if (!from_date || !to_date) return res.status(400).json({ success: false, message: 'from_date and to_date are required.' });
+    const period = reportPeriod(req.query);
+    if (period.error) return res.status(400).json({ success: false, message: period.error });
+    const rows = await select(
+      `SELECT s.id AS doc_id, s.invoice_no, DATE_FORMAT(s.invoice_date, '%Y-%m-%d') AS invoice_date,
+              COALESCE(s.customer_name, c.name) AS party_name,
+              COALESCE(NULLIF(TRIM(s.customer_gstin), ''), NULLIF(TRIM(c.gstin), '')) AS party_gstin,
+              i.tax_rate, SUM(i.taxable_amount) AS taxable, SUM(i.cgst) AS cgst, SUM(i.sgst) AS sgst,
+              SUM(i.igst) AS igst, SUM(i.total) AS total
+         FROM sales s
+         JOIN sale_items i ON i.sale_id = s.id
+         LEFT JOIN customers c ON c.id = s.customer_id
+        WHERE s.firm_id = :firmId AND s.status = 'confirmed' AND s.invoice_date BETWEEN :from AND :to
+        GROUP BY s.id, s.invoice_no, s.invoice_date, party_name, party_gstin, i.tax_rate
+        ORDER BY s.invoice_date, s.invoice_no`,
+      { firmId: req.firmId, from: period.from, to: period.to });
+    return await gstReturn(res, period, rows);
+  } catch (err) {
+    next(err);
+  }
+};
 
-    const salesWhere = {
-      firm_id: req.firmId,
-      status: { [Op.in]: ['confirmed', 'completed'] },
-      invoice_date: { [Op.between]: [new Date(from_date), new Date(to_date)] },
-    };
-
-    const sales = await Sale.findAll({
-      where: salesWhere,
-      include: [
-        { model: Customer, as: 'customer', attributes: ['id', 'name', 'gstin', 'state'] },
-        { model: SaleItem, as: 'items', attributes: ['tax_rate', 'taxable_amount', 'cgst', 'sgst', 'igst', 'total'] },
-      ],
-      order: [['invoice_date', 'ASC']],
-    });
-
-    // B2B (with GSTIN customers)
-    const b2b = sales.filter((s) => s.customer?.gstin).map((s) => ({
-      invoice_no: s.invoice_no,
-      invoice_date: s.invoice_date,
-      customer_name: s.customer.name,
-      gstin: s.customer.gstin,
-      taxable_value: parseFloat(s.subtotal || 0),
-      cgst: parseFloat(s.items.reduce((sum, i) => sum + parseFloat(i.cgst || 0), 0).toFixed(2)),
-      sgst: parseFloat(s.items.reduce((sum, i) => sum + parseFloat(i.sgst || 0), 0).toFixed(2)),
-      igst: parseFloat(s.items.reduce((sum, i) => sum + parseFloat(i.igst || 0), 0).toFixed(2)),
-      total: parseFloat(s.grand_total || 0),
-    }));
-
-    // B2C (without GSTIN)
-    const b2cSales = sales.filter((s) => !s.customer?.gstin);
-    const b2cByRate = {};
-    b2cSales.forEach((s) => {
-      s.items.forEach((item) => {
-        const rate = item.tax_rate || 0;
-        if (!b2cByRate[rate]) b2cByRate[rate] = { tax_rate: rate, taxable_amount: 0, cgst: 0, sgst: 0, igst: 0, total: 0 };
-        b2cByRate[rate].taxable_amount += parseFloat(item.taxable_amount || 0);
-        b2cByRate[rate].cgst += parseFloat(item.cgst || 0);
-        b2cByRate[rate].sgst += parseFloat(item.sgst || 0);
-        b2cByRate[rate].igst += parseFloat(item.igst || 0);
-        b2cByRate[rate].total += parseFloat(item.total || 0);
-      });
-    });
-
-    const gstr1Summary = {
-      period: { from_date, to_date },
-      b2b_invoices: b2b,
-      b2c_summary: Object.values(b2cByRate),
-      totals: {
-        total_taxable: sales.reduce((s, sale) => s + parseFloat(sale.subtotal || 0), 0),
-        total_cgst: b2b.reduce((s, r) => s + r.cgst, 0) + Object.values(b2cByRate).reduce((s, r) => s + r.cgst, 0),
-        total_sgst: b2b.reduce((s, r) => s + r.sgst, 0) + Object.values(b2cByRate).reduce((s, r) => s + r.sgst, 0),
-        total_igst: b2b.reduce((s, r) => s + r.igst, 0) + Object.values(b2cByRate).reduce((s, r) => s + r.igst, 0),
-        invoice_count: sales.length,
-      },
-    };
-
-    return res.status(200).json({ success: true, data: gstr1Summary });
+/**
+ * GET /gst/gstr2?month=&year= - purchases
+ */
+const getGSTR2 = async (req, res, next) => {
+  try {
+    const period = reportPeriod(req.query);
+    if (period.error) return res.status(400).json({ success: false, message: period.error });
+    const rows = await select(
+      `SELECT p.id AS doc_id, p.bill_no AS invoice_no, DATE_FORMAT(p.bill_date, '%Y-%m-%d') AS invoice_date,
+              COALESCE(p.supplier_name, s.name) AS party_name,
+              COALESCE(NULLIF(TRIM(p.supplier_gstin), ''), NULLIF(TRIM(s.gstin), '')) AS party_gstin,
+              i.tax_rate, SUM(i.taxable_amount) AS taxable, SUM(i.cgst) AS cgst, SUM(i.sgst) AS sgst,
+              SUM(i.igst) AS igst, SUM(i.total) AS total
+         FROM purchases p
+         JOIN purchase_items i ON i.purchase_id = p.id
+         LEFT JOIN suppliers s ON s.id = p.supplier_id
+        WHERE p.firm_id = :firmId AND p.status IN ('confirmed', 'received')
+          AND p.purchase_type = 'purchase_invoice' AND p.bill_date BETWEEN :from AND :to
+        GROUP BY p.id, p.bill_no, p.bill_date, party_name, party_gstin, i.tax_rate
+        ORDER BY p.bill_date, p.bill_no`,
+      { firmId: req.firmId, from: period.from, to: period.to });
+    return await gstReturn(res, period, rows);
   } catch (err) {
     next(err);
   }
@@ -230,6 +246,7 @@ const getHSNCodes = async (req, res, next) => {
 module.exports = {
   calculateGST: calculateGSTController,
   getGSTR1,
+  getGSTR2,
   generateEInvoice,
   cancelEInvoice,
   generateEWayBill,

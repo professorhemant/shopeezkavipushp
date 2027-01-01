@@ -97,7 +97,7 @@ export default function CreateInvoiceManual() {
 
   const fetchNextInvoiceNo = () => {
     saleAPI.getNextInvoiceNo()
-      .then(({ data }) => setInvoiceNo(data.invoice_no || data.next_number || 'KPJ-/0001'))
+      .then(({ data }) => setInvoiceNo(data.data?.invoice_no || ''))
       .catch(() => {})
   }
 

@@ -4,6 +4,9 @@ import { up } from './money'
 /** Whole rupees, a fraction going to the next rupee. */
 export const formatCurrency = (amount, symbol = '₹') => `${symbol}${up(amount).toLocaleString('en-IN')}`
 
+/** YYYY-MM-DD on the user's own calendar; toISOString() is UTC, a day behind in India until 5:30 am. */
+export const localDate = (d = new Date()) => d.toLocaleDateString('en-CA')
+
 export const formatDate = (date, fmt = 'dd MMM yyyy') => {
   if (!date) return '-'
   try {

@@ -2,12 +2,17 @@ import { useEffect, useState } from 'react'
 import { Download, FileText } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { reportAPI } from '../../api'
-import { formatCurrency, formatDate } from '../../utils/formatters'
+import { formatCurrency, formatDate, localDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 
 const today = new Date()
-const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0]
-const todayStr = today.toISOString().split('T')[0]
+const firstOfMonth = localDate(new Date(today.getFullYear(), today.getMonth(), 1))
+const todayStr = localDate(today)
+
+const periodLabel = (period, groupBy) => {
+  if (groupBy === 'month') return new Date(`${period}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+  return groupBy === 'week' ? `Week of ${formatDate(period)}` : formatDate(period)
+}
 
 export default function SalesReport() {
   const [data, setData] = useState([])
@@ -21,13 +26,10 @@ export default function SalesReport() {
     setLoading(true)
     try {
       const { data: d } = await reportAPI.getSales({ start_date: startDate, end_date: endDate, group_by: groupBy })
-      const items = d.report || d.data || d || []
+      const items = d.data || []
+      const sum = (key) => items.reduce((s, i) => s + (i[key] || 0), 0)
       setData(items)
-      setSummary({
-        count: d.total_invoices || d.count || items.length,
-        total: d.total_amount || items.reduce((s, i) => s + parseFloat(i.total || 0), 0),
-        tax: d.total_tax || items.reduce((s, i) => s + parseFloat(i.tax || i.gst || 0), 0),
-      })
+      setSummary({ count: sum('count'), total: sum('total'), tax: sum('tax') })
     } catch {
       toast.error('Failed to load sales report')
     } finally {
@@ -102,11 +104,11 @@ export default function SalesReport() {
               <tbody>
                 {data.map((row, i) => (
                   <tr key={i} className="border-b hover:bg-slate-50">
-                    <td className="px-4 py-3 text-slate-800 font-medium">{row.period || row.date || formatDate(row.date)}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">{row.count || row.invoices || 0}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-800">{formatCurrency(row.total || row.revenue)}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">{formatCurrency(row.taxable_amount || row.taxable)}</td>
-                    <td className="px-4 py-3 text-right text-green-700">{formatCurrency(row.tax || row.gst)}</td>
+                    <td className="px-4 py-3 text-slate-800 font-medium">{periodLabel(row.period, groupBy)}</td>
+                    <td className="px-4 py-3 text-right text-slate-600">{row.count}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-slate-800">{formatCurrency(row.total)}</td>
+                    <td className="px-4 py-3 text-right text-slate-600">{formatCurrency(row.taxable_amount)}</td>
+                    <td className="px-4 py-3 text-right text-green-700">{formatCurrency(row.tax)}</td>
                     <td className="px-4 py-3 text-right text-orange-600">{formatCurrency(row.discount || 0)}</td>
                   </tr>
                 ))}

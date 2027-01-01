@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Download, FileSpreadsheet } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { reportAPI, gstAPI } from '../../api'
-import { formatCurrency } from '../../utils/formatters'
+import { gstAPI } from '../../api'
+import { formatCurrency, formatDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 
 const currentYear = new Date().getFullYear()
@@ -18,9 +18,11 @@ export default function GSTReport() {
   const fetchReport = async () => {
     setLoading(true)
     try {
-      const { data: d } = await gstAPI.getGSTR1({ month, year })
-      setData(d)
+      const fetchReturn = reportType === 'gstr2' ? gstAPI.getGSTR2 : gstAPI.getGSTR1
+      const { data: d } = await fetchReturn({ month, year })
+      setData(d.data)
     } catch {
+      setData(null)
       toast.error('Failed to load GST report')
     } finally {
       setLoading(false)
@@ -33,7 +35,7 @@ export default function GSTReport() {
   const years = [currentYear - 1, currentYear, currentYear + 1]
 
   const b2b = data?.b2b || []
-  const b2c = data?.b2c || data?.b2cs || []
+  const b2c = data?.b2c || []
   const summary = data?.summary || {}
 
   return (
@@ -111,13 +113,49 @@ export default function GSTReport() {
                     {b2b.map((inv, i) => (
                       <tr key={i} className="border-b hover:bg-slate-50">
                         <td className="px-4 py-3 font-medium text-amber-600">{inv.invoice_no}</td>
-                        <td className="px-4 py-3 text-slate-600">{inv.date}</td>
+                        <td className="px-4 py-3 text-slate-600">{formatDate(inv.date)}</td>
                         <td className="px-4 py-3 text-slate-600 font-mono text-xs">{inv.party_gstin}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(inv.taxable)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(inv.cgst)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(inv.sgst)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(inv.igst)}</td>
                         <td className="px-4 py-3 text-right font-semibold">{formatCurrency(inv.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Parties without a GSTIN, by tax rate */}
+          {b2c.length > 0 && (
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
+                <FileSpreadsheet className="h-4 w-4 text-amber-500" />
+                <h2 className="text-base font-semibold text-slate-800">{reportType === 'gstr2' ? 'Purchases from suppliers without GSTIN' : 'B2C sales (customers without GSTIN)'}</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-xs text-slate-500 uppercase">
+                    <tr>
+                      <th className="px-4 py-3 text-left">GST Rate</th>
+                      <th className="px-4 py-3 text-right">Taxable</th>
+                      <th className="px-4 py-3 text-right">CGST</th>
+                      <th className="px-4 py-3 text-right">SGST</th>
+                      <th className="px-4 py-3 text-right">IGST</th>
+                      <th className="px-4 py-3 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {b2c.map((r) => (
+                      <tr key={r.tax_rate} className="border-b hover:bg-slate-50">
+                        <td className="px-4 py-3 font-medium text-slate-800">{r.tax_rate}%</td>
+                        <td className="px-4 py-3 text-right">{formatCurrency(r.taxable)}</td>
+                        <td className="px-4 py-3 text-right">{formatCurrency(r.cgst)}</td>
+                        <td className="px-4 py-3 text-right">{formatCurrency(r.sgst)}</td>
+                        <td className="px-4 py-3 text-right">{formatCurrency(r.igst)}</td>
+                        <td className="px-4 py-3 text-right font-semibold">{formatCurrency(r.total)}</td>
                       </tr>
                     ))}
                   </tbody>

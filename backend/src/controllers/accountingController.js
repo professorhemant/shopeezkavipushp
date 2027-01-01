@@ -153,29 +153,24 @@ const getReceivables = async (req, res, next) => {
  */
 const getPayables = async (req, res, next) => {
   try {
-    const result = await Purchase.findAll({
-      where: {
-        firm_id: req.firmId,
-        status: { [Op.in]: ['received', 'confirmed'] },
-        payment_status: { [Op.in]: ['unpaid', 'partial'] },
-      },
-      attributes: [
-        'supplier_id', 'supplier_name',
-        [fn('SUM', col('balance')), 'total_balance'],
-        [fn('COUNT', col('id')), 'invoice_count'],
-      ],
-      include: [{
-        model: Supplier,
-        as: 'Supplier',
-        attributes: ['id', 'name', 'phone', 'email'],
-      }],
-      group: ['supplier_id', 'supplier_name', 'Supplier.id', 'Supplier.name', 'Supplier.phone', 'Supplier.email'],
-      having: literal('SUM(`Purchase`.`balance`) > 0'),
-      order: [[fn('SUM', col('balance')), 'DESC']],
-    });
+    const { select } = require('../utils/reportQuery');
+    const data = await select(
+      `SELECT p.supplier_id,
+              MAX(COALESCE(s.name, p.supplier_name)) AS supplier_name,
+              MAX(s.phone) AS phone,
+              SUM(p.total) AS total_purchases,
+              SUM(p.paid_amount) AS total_paid,
+              SUM(p.balance) AS outstanding,
+              SUM(p.balance > 0) AS invoice_count
+         FROM purchases p
+         LEFT JOIN suppliers s ON s.id = p.supplier_id
+        WHERE p.firm_id = :firmId AND p.status IN ('received', 'confirmed') AND p.purchase_type = 'purchase_invoice'
+        GROUP BY p.supplier_id, CASE WHEN p.supplier_id IS NULL THEN p.supplier_name END
+       HAVING SUM(p.balance) > 0
+        ORDER BY outstanding DESC`,
+      { firmId: req.firmId });
 
-    const total = result.reduce((s, r) => s + parseFloat(r.dataValues.total_balance || 0), 0);
-    return res.status(200).json({ success: true, data: result, total_payables: parseFloat(total.toFixed(2)) });
+    return res.status(200).json({ success: true, data, total_payables: data.reduce((t, r) => t + r.outstanding, 0) });
   } catch (err) {
     next(err);
   }

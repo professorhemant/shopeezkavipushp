@@ -244,6 +244,7 @@ export const settingsAPI = {
 export const gstAPI = {
   calculate: (data) => api.post('/gst/calculate', data),
   getGSTR1: (params) => api.get('/gst/gstr1', { params }),
+  getGSTR2: (params) => api.get('/gst/gstr2', { params }),
   generateEInvoice: (saleId) => api.post(`/gst/einvoice/${saleId}`),
   generateEWayBill: (saleId, data) => api.post(`/gst/ewaybill/${saleId}`, data),
 }

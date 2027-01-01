@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Edit2, Trash2 } from 'lucide-react'
 import { dayBookAPI } from '../../api'
-import { formatCurrency, formatDate } from '../../utils/formatters'
+import { formatCurrency, formatDate, localDate } from '../../utils/formatters'
 
 // Local calendar date (toISOString would still be yesterday early in the morning in India)
-const localDate = (d = new Date()) => d.toLocaleDateString('en-CA')
 const monthStart = () => { const d = new Date(); return localDate(new Date(d.getFullYear(), d.getMonth(), 1)) }
 const monthEnd = () => { const d = new Date(); return localDate(new Date(d.getFullYear(), d.getMonth() + 1, 0)) }
 const input = 'border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-400'

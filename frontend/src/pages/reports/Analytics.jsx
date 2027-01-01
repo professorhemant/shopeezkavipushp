@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { BarChart2, TrendingUp, Users, Package } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { reportAPI } from '../../api'
-import { formatCurrency } from '../../utils/formatters'
+import { formatCurrency, localDate } from '../../utils/formatters'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 
 const today = new Date()
-const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0]
-const todayStr = today.toISOString().split('T')[0]
+const firstOfMonth = localDate(new Date(today.getFullYear(), today.getMonth(), 1))
+const todayStr = localDate(today)
 
 export default function Analytics() {
   const [topProducts, setTopProducts] = useState([])
@@ -23,8 +23,8 @@ export default function Analytics() {
         reportAPI.getTopProducts({ start_date: startDate, end_date: endDate, limit: 10 }),
         reportAPI.getTopCustomers({ start_date: startDate, end_date: endDate, limit: 10 }),
       ])
-      setTopProducts(prod.products || prod || [])
-      setTopCustomers(cust.customers || cust || [])
+      setTopProducts(prod.data || [])
+      setTopCustomers(cust.data || [])
     } catch {
       toast.error('Failed to load analytics')
     } finally {

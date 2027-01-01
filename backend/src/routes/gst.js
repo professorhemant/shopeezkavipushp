@@ -6,6 +6,7 @@ const gstController = require('../controllers/gstController');
 
 router.post('/calculate', gstController.calculateGST);
 router.get('/gstr1', gstController.getGSTR1);
+router.get('/gstr2', gstController.getGSTR2);
 router.get('/hsn-codes', gstController.getHSNCodes);
 
 // E-Invoice
