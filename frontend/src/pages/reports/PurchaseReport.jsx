@@ -58,7 +58,7 @@ export default function PurchaseReport() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
           { label: 'Total Bills', value: summary.count, color: 'text-slate-800' },
           { label: 'Total Amount', value: formatCurrency(summary.total), color: 'text-amber-600' },

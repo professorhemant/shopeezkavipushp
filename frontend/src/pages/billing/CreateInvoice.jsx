@@ -508,27 +508,27 @@ export default function CreateInvoice() {
   const getImgSrc = (url) => url?.startsWith('http') ? url : `${BACKEND_URL}${url}`
 
   return (
-    <div className="flex flex-col min-h-full pb-16 -m-4 lg:-m-6 bg-white">
+    <div className="flex flex-col min-h-full pb-40 lg:pb-16 -m-4 lg:-m-6 bg-white">
 
       {/* ── Row 1: Customer search | Barcode | Action buttons ── */}
       <div className="flex items-center gap-2 px-3 py-2 border-b-2 border-amber-200 bg-amber-50/40 flex-wrap">
 
         {/* Customer fields + Save button */}
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-1 w-full sm:w-auto">
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
             <input
               type="text"
               value={custName}
               onChange={(e) => setCustName(e.target.value)}
               placeholder="Customer Name"
-              className="border-2 border-amber-500 rounded-lg px-2 py-1.5 text-xs w-36 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-500 bg-white"
+              className="border-2 border-amber-500 rounded-lg px-2 py-1.5 text-xs w-full sm:w-36 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-500 bg-white"
             />
             <input
               type="text"
               value={mobile}
               onChange={(e) => setMobile(e.target.value)}
               placeholder="Mobile Number"
-              className="border-2 border-amber-500 rounded-lg px-2 py-1.5 text-xs w-32 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-500 bg-white"
+              className="border-2 border-amber-500 rounded-lg px-2 py-1.5 text-xs flex-1 min-w-0 sm:flex-none sm:w-32 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-500 bg-white"
             />
             <div className="flex items-center gap-1">
               <span className="text-xs text-red-600 font-medium whitespace-nowrap">Prev. ₹</span>
@@ -552,7 +552,7 @@ export default function CreateInvoice() {
         </div>
 
         {/* Barcode */}
-        <div className="relative flex items-center w-56">
+        <div className="relative flex items-center w-full sm:w-56">
           <ScanBarcode className="absolute left-2 h-3.5 w-3.5 text-violet-400" />
           <input
             ref={barcodeRef}
@@ -574,16 +574,16 @@ export default function CreateInvoice() {
         <div className="flex items-center gap-1 flex-wrap">
           <button
             onClick={() => setRows((prev) => [...prev, newRow()])}
-            className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded border border-gray-500 text-gray-700 hover:bg-gray-50"
+            className="flex items-center gap-1 px-2 sm:px-3 py-1.5 text-xs font-semibold rounded border border-gray-500 text-gray-700 hover:bg-gray-50"
           >
             <Plus className="h-3 w-3" /> PRODUCT
           </button>
-          <button className="px-3 py-1.5 text-xs font-semibold rounded border border-gray-500 text-gray-700 hover:bg-gray-50">
+          <button className="px-2 sm:px-3 py-1.5 text-xs font-semibold rounded border border-gray-500 text-gray-700 hover:bg-gray-50">
             ADD GST
           </button>
           <button
             onClick={() => setShowQuickInv(true)}
-            className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded border border-amber-500 text-amber-700 hover:bg-amber-50"
+            className="flex items-center gap-1 px-2 sm:px-3 py-1.5 text-xs font-semibold rounded border border-amber-500 text-amber-700 hover:bg-amber-50"
           >
             <Package className="h-3 w-3" /> QUICK INVENTORY
           </button>
@@ -598,7 +598,7 @@ export default function CreateInvoice() {
 
       {/* ── Row 2: Invoice No | Invoice Date ─── */}
       <div className="flex items-center gap-2 px-3 py-2 border-b-2 border-slate-400 bg-slate-50/40 flex-wrap">
-        <div className="flex items-center gap-1 ml-auto">
+        <div className="flex items-center gap-1 sm:ml-auto">
           <span className="text-xs text-amber-700 font-semibold whitespace-nowrap">Invoice No.</span>
           <input
             type="text"
@@ -628,12 +628,12 @@ export default function CreateInvoice() {
       </div>
 
       {/* ── Main: Table (left) + Totals (right) ──────────────── */}
-      <div className="flex flex-1 gap-0 divide-x divide-slate-200 overflow-hidden">
+      <div className="flex flex-col lg:flex-row flex-1 gap-0 lg:divide-x divide-slate-200 lg:overflow-hidden">
 
         {/* LEFT: items table */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="overflow-x-auto flex-1">
-            <table className="text-xs border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: '684px' }}>
+        <div className="lg:flex-1 flex flex-col lg:overflow-hidden">
+          <div className="lg:overflow-x-auto flex-1">
+            <table className="line-items text-xs border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: '684px' }}>
               <colgroup>
                 <col style={{ width: '18px' }} />
                 <col style={{ width: '115px' }} />
@@ -847,7 +847,7 @@ export default function CreateInvoice() {
           </div>
 
           {/* Custom fields bar */}
-          <div className="flex items-center gap-3 px-3 py-2 border-t border-slate-400 bg-slate-50">
+          <div className="flex items-center flex-wrap gap-2 sm:gap-3 px-3 py-2 border-t border-slate-400 bg-slate-50">
             <span className="text-xs font-medium text-gray-600">Custom Fields</span>
             <button className="flex items-center gap-1 px-3 py-1 text-xs bg-orange-500 text-white rounded hover:bg-orange-600 font-medium">
               <Plus className="h-3 w-3" /> New Custom Fields
@@ -860,7 +860,7 @@ export default function CreateInvoice() {
         </div>
 
         {/* RIGHT: totals panel */}
-        <div className="w-72 shrink-0 flex flex-col overflow-y-auto border-l-2 border-amber-200">
+        <div className="w-full lg:w-72 shrink-0 flex flex-col lg:overflow-y-auto border-t-4 lg:border-t-0 lg:border-l-2 border-amber-200">
 
           {/* Panel Header */}
           <div className="bg-slate-800 px-4 py-3 shrink-0">
@@ -1057,7 +1057,7 @@ export default function CreateInvoice() {
                     <img src={getImgSrc(url)} alt="" className="w-full h-full object-cover rounded-lg border border-sky-200" />
                     <button
                       onClick={() => setExistingImages(prev => prev.filter((_, j) => j !== i))}
-                      className="absolute top-0.5 right-0.5 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="absolute top-0.5 right-0.5 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center lg:opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       <X className="h-2.5 w-2.5" />
                     </button>
@@ -1068,7 +1068,7 @@ export default function CreateInvoice() {
                     <img src={img.preview} alt="" className="w-full h-full object-cover rounded-lg border border-sky-200" />
                     <button
                       onClick={() => setInvoiceImages(prev => { URL.revokeObjectURL(prev[i].preview); return prev.filter((_, j) => j !== i) })}
-                      className="absolute top-0.5 right-0.5 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="absolute top-0.5 right-0.5 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center lg:opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       <X className="h-2.5 w-2.5" />
                     </button>
@@ -1103,7 +1103,7 @@ export default function CreateInvoice() {
       {showUpiOptions && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowUpiOptions(false)} />
-          <div className="fixed bottom-16 left-0 lg:left-64 z-50 w-80 bg-gray-800 border border-gray-600 rounded-xl shadow-2xl overflow-hidden">
+          <div className="fixed bottom-[calc(7.5rem+env(safe-area-inset-bottom))] left-2 right-2 sm:right-auto sm:w-80 lg:bottom-16 lg:left-64 z-50 max-h-[calc(100dvh-9rem)] overflow-y-auto bg-gray-800 border border-gray-600 rounded-xl shadow-2xl overflow-hidden">
             <div className="bg-gray-700 px-4 py-2.5 flex items-center justify-between">
               <span className="text-white text-sm font-bold">Select UPI Option</span>
               <button onClick={() => setShowUpiOptions(false)} className="text-gray-400 hover:text-white">
@@ -1200,7 +1200,7 @@ export default function CreateInvoice() {
       {activePayPopup && !isEdit && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setActivePayPopup(null)} />
-          <div className="fixed bottom-16 left-0 lg:left-64 z-50 w-80 bg-gray-800 border border-gray-600 rounded-xl shadow-2xl overflow-hidden">
+          <div className="fixed bottom-[calc(7.5rem+env(safe-area-inset-bottom))] left-2 right-2 sm:right-auto sm:w-80 lg:bottom-16 lg:left-64 z-50 max-h-[calc(100dvh-9rem)] overflow-y-auto bg-gray-800 border border-gray-600 rounded-xl shadow-2xl overflow-hidden">
 
             {/* Popup header */}
             <div className={`px-4 py-3 flex items-center justify-between ${
@@ -1333,16 +1333,16 @@ export default function CreateInvoice() {
       )}
 
       {/* ── Sticky bottom payment bar — mode buttons ─────────── */}
-      <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-gray-900 flex items-center z-30 h-14">
+      <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-gray-900 flex flex-col lg:flex-row lg:items-center z-30 lg:h-14 pb-safe">
 
         {/* Payment mode buttons — only when raising a new bill. On edit the
             backend keeps the existing payment records untouched, so offering
             these would let staff "change" a payment that never changes. */}
         {!isEdit ? (
-          <>
+          <div className="flex lg:contents border-b border-gray-700">
             {/* CASH */}
             <button onClick={() => setActivePayPopup('cash')}
-              className={`flex flex-col items-center justify-center h-full px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.cash) > 0 ? 'bg-green-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
+              className={`flex flex-col items-center justify-center h-14 lg:h-full flex-1 lg:flex-none px-1 lg:px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.cash) > 0 ? 'bg-green-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
               <Banknote className="h-4 w-4" />
               <span className="text-xs font-semibold">CASH</span>
               {parseFloat(splitPay.cash) > 0 && <span className="text-xs text-green-200">₹{up(splitPay.cash)}</span>}
@@ -1350,7 +1350,7 @@ export default function CreateInvoice() {
 
             {/* CARD */}
             <button onClick={() => setActivePayPopup('card')}
-              className={`flex flex-col items-center justify-center h-full px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.card) > 0 ? 'bg-blue-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
+              className={`flex flex-col items-center justify-center h-14 lg:h-full flex-1 lg:flex-none px-1 lg:px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.card) > 0 ? 'bg-blue-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
               <CreditCard className="h-4 w-4" />
               <span className="text-xs font-semibold">CARD</span>
               {parseFloat(splitPay.card) > 0 && <span className="text-xs text-blue-200">₹{up(splitPay.card)}</span>}
@@ -1358,7 +1358,7 @@ export default function CreateInvoice() {
 
             {/* ONLINE */}
             <button onClick={() => setActivePayPopup('upi')}
-              className={`flex flex-col items-center justify-center h-full px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.upi) > 0 ? 'bg-violet-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
+              className={`flex flex-col items-center justify-center h-14 lg:h-full flex-1 lg:flex-none px-1 lg:px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.upi) > 0 ? 'bg-violet-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
               <Smartphone className="h-4 w-4" />
               <span className="text-xs font-semibold">ONLINE</span>
               {parseFloat(splitPay.upi) > 0 && <span className="text-xs text-violet-200">₹{up(splitPay.upi)}</span>}
@@ -1366,14 +1366,14 @@ export default function CreateInvoice() {
 
             {/* CHEQUE */}
             <button onClick={() => setActivePayPopup('cheque')}
-              className={`flex flex-col items-center justify-center h-full px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.cheque) > 0 ? 'bg-orange-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
+              className={`flex flex-col items-center justify-center h-14 lg:h-full flex-1 lg:flex-none px-1 lg:px-5 border-r border-gray-700 transition-colors gap-0.5 ${parseFloat(splitPay.cheque) > 0 ? 'bg-orange-700 text-white' : 'text-gray-300 hover:bg-gray-700'}`}>
               <FileText className="h-4 w-4" />
               <span className="text-xs font-semibold">CHEQUE</span>
               {parseFloat(splitPay.cheque) > 0 && <span className="text-xs text-orange-200">₹{up(splitPay.cheque)}</span>}
             </button>
-          </>
+          </div>
         ) : (
-          <div className="flex items-center gap-2 px-4 h-full border-r border-gray-700 text-gray-400">
+          <div className="flex items-center gap-2 px-4 py-2 lg:py-0 lg:h-full border-b lg:border-b-0 lg:border-r border-gray-700 text-gray-400">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             <span className="text-xs">
               Payments locked — recorded payments stay as they are.
@@ -1382,8 +1382,9 @@ export default function CreateInvoice() {
           </div>
         )}
 
+        <div className="flex items-center h-14 lg:contents">
         {/* Paid / Balance */}
-        <div className="flex items-center gap-4 px-4 text-xs">
+        <div className="flex items-center gap-3 sm:gap-4 px-3 sm:px-4 text-xs">
           <div className="text-center">
             <div className="text-gray-400">Paid</div>
             <div className="text-green-400 font-bold">₹{up(totalSplitPaid)}</div>
@@ -1395,17 +1396,18 @@ export default function CreateInvoice() {
         </div>
 
         {/* Grand Total */}
-        <div className="flex flex-col items-center justify-center px-4 h-full bg-orange-500 ml-auto shrink-0">
+        <div className="flex flex-col items-center justify-center px-3 sm:px-4 h-full bg-orange-500 ml-auto shrink-0">
           <span className="text-white font-bold text-base">₹{up(netPayable)}</span>
           <span className="text-orange-100 text-xs">Total</span>
         </div>
 
         {/* Create Bill */}
         <button onClick={handlePlaceOrder} disabled={saving}
-          className="flex items-center gap-2 h-full px-5 bg-gradient-to-r from-orange-500 to-yellow-400 text-white font-bold text-sm hover:from-orange-600 hover:to-yellow-500 disabled:opacity-60 whitespace-nowrap shrink-0">
+          className="flex items-center gap-2 h-full px-3 sm:px-5 bg-gradient-to-r from-orange-500 to-yellow-400 text-white font-bold text-sm hover:from-orange-600 hover:to-yellow-500 disabled:opacity-60 whitespace-nowrap shrink-0">
           {saving ? <LoadingSpinner size="sm" /> : null}
           Create Bill
         </button>
+        </div>
       </div>
 
       {/* ── WhatsApp send modal (shown after order placed) ── */}

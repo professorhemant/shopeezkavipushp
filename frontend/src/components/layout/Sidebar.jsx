@@ -276,6 +276,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }) {
 
       {/* User info */}
       <div
+        data-close-menu
         className="flex items-center gap-3 px-4 py-3 border-t border-slate-800 shrink-0 cursor-pointer hover:bg-white/5 transition-colors"
         onClick={() => navigate('/settings/profile')}
       >
@@ -296,7 +297,9 @@ export default function Sidebar({ mobileOpen, onMobileClose }) {
       <aside className="fixed top-0 left-0 h-full w-64 z-30 hidden lg:flex flex-col">
         <SidebarContent />
       </aside>
-      <aside className={`fixed top-0 left-0 h-full w-72 z-50 flex flex-col transition-transform duration-300 lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside
+        onClick={(e) => { if (e.target.closest('a[href], [data-close-menu]')) onMobileClose() }}
+        className={`fixed top-0 left-0 h-full w-72 z-50 flex flex-col transition-transform duration-300 lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <SidebarContent onClose={onMobileClose} />
       </aside>
 

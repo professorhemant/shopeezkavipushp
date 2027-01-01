@@ -46,7 +46,7 @@ export default function InventoryReport() {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
           { label: 'Total Products', value: summary.total_items, color: 'text-slate-800' },
           { label: 'Inventory Value', value: formatCurrency(summary.total_value), color: 'text-amber-600' },

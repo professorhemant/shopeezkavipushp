@@ -103,7 +103,7 @@ export default function LehengaRentalInvoice() {
   const handlePdf = async () => {
     if (!printRef.current) return
     try {
-      const canvas = await html2canvas(printRef.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
+      const canvas = await html2canvas(printRef.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 1280 })
       const img = canvas.toDataURL('image/png')
       const pdf = new jsPDF({ orientation: 'p', unit: 'px', format: [canvas.width, canvas.height] })
       pdf.addImage(img, 'PNG', 0, 0, canvas.width, canvas.height)
@@ -165,7 +165,7 @@ export default function LehengaRentalInvoice() {
         <div className="flex items-center gap-2 text-slate-800 font-semibold"><Calendar className="h-4 w-4 text-amber-600" /> Generate Invoice</div>
 
         <div className="flex flex-wrap items-end gap-4">
-          <div className="min-w-[300px]">
+          <div className="w-full sm:w-auto sm:min-w-[300px]">
             <label className="block text-xs font-medium text-slate-700 mb-1">Select Rental</label>
             <select value={selectedId} onChange={e => setSelectedId(e.target.value)}
               className="border border-slate-200 rounded-lg px-3 py-2 text-sm w-full focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500">
@@ -209,9 +209,9 @@ export default function LehengaRentalInvoice() {
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Damage or Late Charges or Security Hold (₹)</label>
               <input type="number" step="any" data-money min="0" value={damage} onChange={e => setDamage(e.target.value)} placeholder="0"
-                className="border border-slate-200 rounded-lg px-3 py-2 text-sm w-72 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+                className="border border-slate-200 rounded-lg px-3 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
             </div>
-            <div className="flex-1 min-w-[280px]">
+            <div className="flex-1 w-full sm:w-auto sm:min-w-[280px]">
               <label className="block text-xs font-medium text-slate-700 mb-1">Reasons for Security Hold</label>
               <textarea value={reasons} onChange={e => setReasons(e.target.value)} rows={2}
                 placeholder="Enter reasons for security hold, damage or late charges (if any)…"

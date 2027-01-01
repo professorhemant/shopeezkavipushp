@@ -69,7 +69,7 @@ export default function EInvoicing() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">E-Invoicing (IRN)</h1>
           <p className="text-sm text-gray-500 mt-0.5">GST e-invoice generation and management</p>

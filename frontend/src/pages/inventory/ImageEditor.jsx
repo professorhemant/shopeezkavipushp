@@ -365,6 +365,7 @@ export default function ImageEditor() {
 
               {/* Queue table */}
               <div className="rounded-xl border border-slate-100 overflow-hidden">
+                <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 border-b border-slate-100">
                     <tr>
@@ -436,6 +437,7 @@ export default function ImageEditor() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </>
           )}

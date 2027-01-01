@@ -45,7 +45,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Settings</h1>
           <p className="text-sm text-slate-500 mt-0.5">Configure your application preferences</p>
@@ -55,12 +55,12 @@ export default function Settings() {
         </button>
       </div>
 
-      <div className="flex gap-6">
+      <div className="flex flex-col md:flex-row gap-4 md:gap-6">
         {/* Sidebar Tabs */}
-        <div className="w-48 flex-shrink-0">
-          <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="w-full md:w-48 flex-shrink-0">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-x-auto flex md:block">
             {TABS.map(({ key, label, icon: Icon }) => (
-              <button key={key} onClick={() => setActiveTab(key)} className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors text-left ${activeTab === key ? 'bg-amber-50 text-amber-700 font-medium border-l-2 border-amber-600' : 'text-slate-600 hover:bg-slate-50'}`}>
+              <button key={key} onClick={() => setActiveTab(key)} className={`shrink-0 md:w-full whitespace-nowrap flex items-center gap-2 md:gap-3 px-4 py-3 text-sm transition-colors text-left ${activeTab === key ? 'bg-amber-50 text-amber-700 font-medium border-b-2 md:border-b-0 md:border-l-2 border-amber-600' : 'text-slate-600 hover:bg-slate-50'}`}>
                 <Icon className="h-4 w-4 flex-shrink-0" />
                 {label}
               </button>
@@ -69,11 +69,11 @@ export default function Settings() {
         </div>
 
         {/* Settings Panel */}
-        <div className="flex-1 bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+        <div className="flex-1 min-w-0 bg-white rounded-xl shadow-sm border border-slate-100 p-4 md:p-6">
           {activeTab === 'general' && (
             <div className="space-y-6">
               <h2 className="text-base font-semibold text-slate-800">General Settings</h2>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Setting label="Business Name" value={s.business_name} onChange={(v) => updateSetting('business_name', v)} />
                 <Setting label="Currency Symbol" value={s.currency_symbol || '₹'} onChange={(v) => updateSetting('currency_symbol', v)} />
                 <Setting label="Date Format" value={s.date_format} onChange={(v) => updateSetting('date_format', v)} as="select" options={['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD']} />
@@ -87,7 +87,7 @@ export default function Settings() {
           {activeTab === 'invoice' && (
             <div className="space-y-6">
               <h2 className="text-base font-semibold text-slate-800">Invoice Settings</h2>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Setting label="Invoice Prefix" value={s.invoice_prefix || 'INV'} onChange={(v) => updateSetting('invoice_prefix', v)} />
                 <Setting label="Invoice Start Number" value={s.invoice_start_no || '1001'} onChange={(v) => updateSetting('invoice_start_no', v)} />
                 <Setting label="Invoice Due Days" value={s.invoice_due_days || '30'} onChange={(v) => updateSetting('invoice_due_days', v)} type="number" />
@@ -107,15 +107,15 @@ export default function Settings() {
           {activeTab === 'tax' && (
             <div className="space-y-6">
               <h2 className="text-base font-semibold text-slate-800">Tax & GST Settings</h2>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Setting label="GSTIN" value={s.gstin || ''} onChange={(v) => updateSetting('gstin', v)} mono />
                 <Setting label="State" value={s.state || ''} onChange={(v) => updateSetting('state', v)} />
                 <Setting label="Default GST Rate (%)" value={s.default_gst_rate || '18'} onChange={(v) => updateSetting('default_gst_rate', v)} as="select" options={['0', '5', '12', '18', '28']} />
-                <div className="flex items-center gap-3 col-span-2">
+                <div className="flex items-center gap-3 sm:col-span-2">
                   <input type="checkbox" id="tcs" checked={!!s.enable_tcs} onChange={(e) => updateSetting('enable_tcs', e.target.checked)} className="rounded text-amber-600" />
                   <label htmlFor="tcs" className="text-sm text-slate-700">Enable TCS (Tax Collected at Source)</label>
                 </div>
-                <div className="flex items-center gap-3 col-span-2">
+                <div className="flex items-center gap-3 sm:col-span-2">
                   <input type="checkbox" id="tds" checked={!!s.enable_tds} onChange={(e) => updateSetting('enable_tds', e.target.checked)} className="rounded text-amber-600" />
                   <label htmlFor="tds" className="text-sm text-slate-700">Enable TDS (Tax Deducted at Source)</label>
                 </div>
@@ -166,8 +166,8 @@ export default function Settings() {
                   <Building2 className="h-4 w-4 text-blue-600" />
                   <h3 className="text-sm font-semibold text-slate-700">Bank Account Details</h3>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2">
                     <Setting label="Account Holder Name" value={s.payment_bank_holder} onChange={(v) => updateSetting('payment_bank_holder', v)} />
                   </div>
                   <Setting label="Account Number" value={s.payment_bank_account} onChange={(v) => updateSetting('payment_bank_account', v)} mono />

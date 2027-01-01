@@ -181,7 +181,7 @@ export default function Roles() {
                   {/* Delete btn */}
                   <button
                     onClick={(e) => { e.stopPropagation(); setDeleteId(role.id) }}
-                    className="absolute top-3 right-3 p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-red-50 text-slate-300 hover:text-red-500 transition-all"
+                    className="absolute top-3 right-3 p-1 rounded-lg lg:opacity-0 group-hover:opacity-100 hover:bg-red-50 text-slate-300 hover:text-red-500 transition-all"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -261,7 +261,7 @@ export default function Roles() {
                   <p className="text-sm">No permissions configured</p>
                 </div>
               ) : (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {Object.entries(grouped).map(([mod, perms]) => (
                     <div key={mod} className="bg-slate-50 rounded-xl p-4">
                       <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">{modLabel(mod)}</p>

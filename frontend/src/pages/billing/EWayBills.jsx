@@ -60,7 +60,7 @@ export default function EWayBills() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">E-Way Bills</h1>
           <p className="text-sm text-gray-500 mt-0.5">{ewbs.length} e-way bills</p>

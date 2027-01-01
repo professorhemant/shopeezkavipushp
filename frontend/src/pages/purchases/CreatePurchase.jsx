@@ -221,7 +221,7 @@ export default function CreatePurchase() {
       <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="p-4 border-b border-slate-100"><h2 className="font-semibold text-slate-800">Items</h2></div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[1120px] lg:min-w-0 text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500 uppercase">
               <tr>
                 <th className="px-3 py-2.5 text-left w-44">Product</th>

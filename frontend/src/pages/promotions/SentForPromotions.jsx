@@ -118,7 +118,7 @@ function GalleryLightbox({ promo, onClose }) {
                   className="relative aspect-square rounded-xl overflow-hidden group border-2 border-transparent hover:border-amber-400 transition-all focus:outline-none focus:border-amber-400">
                   <img src={getImageSrc(url)} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                    <ZoomIn className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+                    <ZoomIn className="h-6 w-6 text-white lg:opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
                   </div>
                   {i === 0 && (
                     <span className="absolute top-1.5 left-1.5 bg-amber-500 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded">Cover</span>
@@ -475,8 +475,8 @@ export default function SentForPromotions() {
               {/* Recipient */}
               <div>
                 <h3 className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-3">Recipient Details</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2 sm:col-span-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-1">
                     <label className="block text-xs font-medium text-slate-600 mb-1">Full Name *</label>
                     <input required value={form.sent_to_name} onChange={e => setForm(f => ({ ...f, sent_to_name: e.target.value }))}
                       placeholder="e.g. Tanya Mittal"
@@ -507,8 +507,8 @@ export default function SentForPromotions() {
               {/* Event & Dates */}
               <div>
                 <h3 className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-3">Event & Dates</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-slate-600 mb-1">Event / Purpose</label>
                     <input value={form.event_name} onChange={e => setForm(f => ({ ...f, event_name: e.target.value }))}
                       placeholder="e.g. Wedding, Photoshoot, Fashion Show"
@@ -616,7 +616,7 @@ export default function SentForPromotions() {
                           className="w-full h-full object-cover rounded-xl border border-slate-200 cursor-pointer"
                           onClick={() => window.open(getImageSrc(url), '_blank')} />
                         <button type="button" onClick={() => removeExisting(i)}
-                          className="absolute top-1 right-1 p-0.5 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity shadow" title="Remove">
+                          className="absolute top-1 right-1 p-0.5 rounded-full bg-red-500 text-white lg:opacity-0 group-hover:opacity-100 transition-opacity shadow" title="Remove">
                           <X className="h-3 w-3" />
                         </button>
                         {i === 0 && <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium">Cover</span>}
@@ -626,7 +626,7 @@ export default function SentForPromotions() {
                       <div key={`new-${i}`} className="relative group aspect-square">
                         <img src={preview} alt={`new photo ${i + 1}`} className="w-full h-full object-cover rounded-xl border-2 border-amber-300" />
                         <button type="button" onClick={() => removeNew(i)}
-                          className="absolute top-1 right-1 p-0.5 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity shadow" title="Remove">
+                          className="absolute top-1 right-1 p-0.5 rounded-full bg-red-500 text-white lg:opacity-0 group-hover:opacity-100 transition-opacity shadow" title="Remove">
                           <X className="h-3 w-3" />
                         </button>
                         <span className="absolute bottom-1 left-1 bg-amber-500/80 text-white text-[9px] px-1.5 py-0.5 rounded font-medium">New</span>

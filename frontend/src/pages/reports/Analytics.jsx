@@ -53,7 +53,7 @@ export default function Analytics() {
       {loading ? (
         <div className="flex items-center justify-center py-32"><LoadingSpinner size="lg" /></div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Top Products */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">

@@ -65,7 +65,7 @@ export default function WhatsAppCampaigns() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">WhatsApp Campaigns</h1>
           <p className="text-sm text-slate-500 mt-0.5">Bulk messaging and marketing campaigns</p>
@@ -85,7 +85,7 @@ export default function WhatsAppCampaigns() {
           <button onClick={() => { setForm(EMPTY_FORM); setShowModal(true) }} className="mt-4 bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Create First Campaign</button>
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {campaigns.map((c) => (
             <div key={c.id} className="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
               <div className="flex items-start justify-between mb-3">

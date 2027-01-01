@@ -58,7 +58,7 @@ const BridalInvoiceDocument = forwardRef(function BridalInvoiceDocument(
   const reasons = inv?.reasons || ''
 
   return (
-    <div ref={ref} className="bg-white p-6 sm:p-8 text-slate-800" style={{ maxWidth: 800, margin: '0 auto' }}>
+    <div ref={ref} className="bg-white p-3 sm:p-8 text-slate-800" style={{ maxWidth: 800, margin: '0 auto' }}>
       {/* Header */}
       <InvoiceLetterhead firm={firm} />
 
@@ -69,7 +69,7 @@ const BridalInvoiceDocument = forwardRef(function BridalInvoiceDocument(
 
       {/* Bill To + set image + Rental period (image sits between the two columns,
           top-aligned so it lines up with the text rows) */}
-      <div className="grid grid-cols-3 gap-4 mt-5 text-sm items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 text-sm items-start">
         <div>
           <p className="text-amber-700 font-semibold mb-1">Bill To</p>
           <p className="font-semibold">{inv?.customer_name || '—'}</p>
@@ -90,6 +90,7 @@ const BridalInvoiceDocument = forwardRef(function BridalInvoiceDocument(
       </div>
 
       {/* Items */}
+      <div className="overflow-x-auto">
       <table className="w-full text-sm mt-5">
         <thead>
           <tr className="bg-slate-100 text-slate-600 text-xs">
@@ -116,6 +117,7 @@ const BridalInvoiceDocument = forwardRef(function BridalInvoiceDocument(
           </tr>
         </tbody>
       </table>
+      </div>
 
       {/* Stylist */}
       {inv?.stylist && (

@@ -227,7 +227,7 @@ export default function InvoiceDetail() {
       {showShareModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
           onClick={() => setShowShareModal(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-80 p-6 relative"
+          <div className="bg-white rounded-2xl shadow-2xl w-80 max-w-[calc(100vw-2rem)] max-h-[90dvh] overflow-y-auto p-6 relative"
             onClick={e => e.stopPropagation()}>
             <button onClick={() => setShowShareModal(false)}
               className="absolute top-3 right-3 text-gray-400 hover:text-gray-600">
@@ -302,7 +302,7 @@ export default function InvoiceDetail() {
             {isCancelled ? inv.status : inv.payment_status}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={handleSaveInvoice}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${saved ? 'bg-amber-500 text-white hover:bg-amber-600' : 'border border-amber-400 text-amber-600 hover:bg-amber-50'}`}>
             {saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
@@ -415,7 +415,7 @@ export default function InvoiceDetail() {
           {showPayModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
               onClick={() => setShowPayModal(false)}>
-              <div className="bg-white rounded-2xl shadow-2xl w-80 p-6 relative"
+              <div className="bg-white rounded-2xl shadow-2xl w-80 max-w-[calc(100vw-2rem)] max-h-[90dvh] overflow-y-auto p-6 relative"
                 onClick={e => e.stopPropagation()}>
                 <button onClick={() => setShowPayModal(false)}
                   className="absolute top-3 right-3 text-gray-400 hover:text-gray-600">

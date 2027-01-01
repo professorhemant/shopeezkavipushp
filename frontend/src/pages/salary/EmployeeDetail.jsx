@@ -137,7 +137,7 @@ export default function EmployeeDetail() {
   const downloadLetter = async () => {
     if (!letterRef.current) return
     try {
-      const canvas = await html2canvas(letterRef.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
+      const canvas = await html2canvas(letterRef.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 1280 })
       const img = canvas.toDataURL('image/png')
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' })
       const pageW = pdf.internal.pageSize.getWidth()
@@ -156,11 +156,11 @@ export default function EmployeeDetail() {
   return (
     <div className="space-y-6">
       {/* Back + actions */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <button onClick={() => navigate('/salary')} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
           <ArrowLeft className="h-4 w-4" /> All Employees
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => setShowLetter(true)} className="inline-flex items-center gap-1.5 border border-amber-200 text-amber-700 hover:bg-amber-50 px-3 py-1.5 rounded-lg text-sm"><FileText className="h-3.5 w-3.5" /> Appointment Letter</button>
           <button onClick={openEdit} className="inline-flex items-center gap-1.5 border border-slate-200 text-slate-600 hover:bg-slate-50 px-3 py-1.5 rounded-lg text-sm"><Pencil className="h-3.5 w-3.5" /> Edit</button>
           <button onClick={removeEmployee} className="inline-flex items-center gap-1.5 border border-red-200 text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg text-sm"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
@@ -192,7 +192,7 @@ export default function EmployeeDetail() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3 text-sm text-slate-500">
             {employee.date_of_joining && <div>Joined: <span className="text-slate-700">{formatDate(employee.date_of_joining)}</span></div>}
             {employee.emergency_contact && <div>Emergency: <span className="text-slate-700">{employee.emergency_contact}</span></div>}
-            {employee.address && <div className="truncate">Address: <span className="text-slate-700">{employee.address}</span></div>}
+            {employee.address && <div className="col-span-2 sm:col-span-1 sm:truncate">Address: <span className="text-slate-700">{employee.address}</span></div>}
           </div>
         )}
       </div>
@@ -335,8 +335,8 @@ export default function EmployeeDetail() {
       {/* Edit employee modal */}
       {showEdit && editForm && (
         <Modal title="Edit Employee" onClose={() => setShowEdit(false)} wide>
-          <form onSubmit={submitEdit} className="grid grid-cols-2 gap-3">
-            <Field label="Full Name *" className="col-span-2"><input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className={inp} /></Field>
+          <form onSubmit={submitEdit} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="Full Name *" className="sm:col-span-2"><input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className={inp} /></Field>
             <Field label="Phone"><input value={editForm.phone || ''} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className={inp} /></Field>
             <Field label="Designation"><input value={editForm.designation || ''} onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })} className={inp} /></Field>
             <Field label="Type of Appointment">
@@ -355,13 +355,13 @@ export default function EmployeeDetail() {
             <Field label="Monthly Off (allowed)"><input type="number" min="0" step="1" value={editForm.monthly_off ?? 4} onChange={(e) => setEditForm({ ...editForm, monthly_off: e.target.value })} className={inp} /></Field>
             <Field label="Date of Joining"><input type="date" value={editForm.date_of_joining || ''} onChange={(e) => setEditForm({ ...editForm, date_of_joining: e.target.value })} className={inp} /></Field>
             <Field label="Emergency Contact"><input value={editForm.emergency_contact || ''} onChange={(e) => setEditForm({ ...editForm, emergency_contact: e.target.value })} className={inp} /></Field>
-            <Field label="Address" className="col-span-2"><input value={editForm.address || ''} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className={inp} /></Field>
-            <p className="col-span-2 text-xs text-slate-500">Offs beyond the allowed Monthly Off are auto-deducted at salary ÷ 30 per extra day (monthly-salary staff only).</p>
-            <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600">
+            <Field label="Address" className="sm:col-span-2"><input value={editForm.address || ''} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className={inp} /></Field>
+            <p className="sm:col-span-2 text-xs text-slate-500">Offs beyond the allowed Monthly Off are auto-deducted at salary ÷ 30 per extra day (monthly-salary staff only).</p>
+            <label className="sm:col-span-2 flex items-center gap-2 text-sm text-slate-600">
               <input type="checkbox" checked={!!editForm.is_active} onChange={(e) => setEditForm({ ...editForm, is_active: e.target.checked })} className="rounded" />
               Active employee
             </label>
-            <div className="col-span-2 flex gap-2 pt-1">
+            <div className="sm:col-span-2 flex gap-2 pt-1">
               <button type="submit" disabled={saving} className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-lg text-sm font-medium disabled:opacity-50">{saving ? 'Saving...' : 'Save Changes'}</button>
               <button type="button" onClick={() => setShowEdit(false)} className="border border-slate-200 text-slate-600 hover:bg-slate-50 px-4 py-2 rounded-lg text-sm">Cancel</button>
             </div>
@@ -396,7 +396,7 @@ const inp = 'w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:o
 function Field({ label, className = '', children }) {
   return <div className={className}><label className="block text-xs font-medium text-slate-700 mb-1">{label}</label>{children}</div>
 }
-function Row2({ children }) { return <div className="grid grid-cols-2 gap-3">{children}</div> }
+function Row2({ children }) { return <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{children}</div> }
 
 function Meta({ icon: Icon, label, value }) {
   return (

@@ -59,7 +59,7 @@ const LehengaRentalInvoiceDocument = forwardRef(function LehengaRentalInvoiceDoc
   const reasons = inv?.reasons || ''
 
   return (
-    <div ref={ref} className="bg-white p-6 sm:p-8 text-slate-800" style={{ maxWidth: 800, margin: '0 auto' }}>
+    <div ref={ref} className="bg-white p-3 sm:p-8 text-slate-800" style={{ maxWidth: 800, margin: '0 auto' }}>
       <InvoiceLetterhead firm={firm} name={LEHENGA_BRAND}
         legalName={LEHENGA_FIRM.legal_name} gstin={LEHENGA_FIRM.gstin} pan={LEHENGA_FIRM.pan} />
 
@@ -69,7 +69,7 @@ const LehengaRentalInvoiceDocument = forwardRef(function LehengaRentalInvoiceDoc
       </div>
 
       {/* Bill To + photo + rental period */}
-      <div className="grid grid-cols-3 gap-4 mt-5 text-sm items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 text-sm items-start">
         <div>
           <p className="text-amber-700 font-semibold mb-1">Bill To</p>
           <p className="font-semibold">{inv?.customer_name || '—'}</p>
@@ -91,6 +91,7 @@ const LehengaRentalInvoiceDocument = forwardRef(function LehengaRentalInvoiceDoc
       </div>
 
       {/* Items */}
+      <div className="overflow-x-auto">
       <table className="w-full text-sm mt-5">
         <thead>
           <tr className="bg-slate-100 text-slate-600 text-xs">
@@ -125,6 +126,7 @@ const LehengaRentalInvoiceDocument = forwardRef(function LehengaRentalInvoiceDoc
           </tr>
         </tbody>
       </table>
+      </div>
 
       {inv?.alteration && (
         <div className="mt-4 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 text-sm">

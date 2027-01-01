@@ -37,7 +37,7 @@ export default function Receivables() {
         <p className="text-sm text-slate-500 mt-0.5">Outstanding amounts from customers</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
           { label: 'Total Receivable', value: formatCurrency(summary.total), color: 'text-amber-600' },
           { label: 'Customers', value: summary.count, color: 'text-slate-800' },

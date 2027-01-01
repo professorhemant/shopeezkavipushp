@@ -65,7 +65,7 @@ export default function SalesReport() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
           { label: 'Total Invoices', value: summary.count, color: 'text-slate-800' },
           { label: 'Total Revenue', value: formatCurrency(summary.total), color: 'text-amber-600' },

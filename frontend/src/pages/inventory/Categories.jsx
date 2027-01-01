@@ -96,7 +96,7 @@ export default function Categories() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Categories</h1>
           <p className="text-sm text-slate-500 mt-0.5">{categories.length} categories</p>
@@ -123,6 +123,7 @@ export default function Categories() {
             <button onClick={openAdd} className="mt-4 bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Add First Category</button>
           </div>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500 uppercase">
               <tr>
@@ -155,6 +156,7 @@ export default function Categories() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

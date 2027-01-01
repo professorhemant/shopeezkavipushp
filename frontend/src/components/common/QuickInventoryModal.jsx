@@ -50,7 +50,7 @@ export default function QuickInventoryModal({ onClose, onProductCreated }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
       onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-2xl w-80 p-6 relative"
+      <div className="bg-white rounded-2xl shadow-2xl w-80 max-w-[calc(100vw-2rem)] max-h-[90dvh] overflow-y-auto p-6 relative"
         onClick={e => e.stopPropagation()}>
         <button onClick={onClose} className="absolute top-3 right-3 text-gray-400 hover:text-gray-600">
           <X className="h-5 w-5" />

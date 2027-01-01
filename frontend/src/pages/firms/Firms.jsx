@@ -63,7 +63,7 @@ export default function Firms() {
   }
 
   const Field = ({ label, field, type = 'text', mono = false, colSpan = 1 }) => (
-    <div className={colSpan === 2 ? 'col-span-2' : ''}>
+    <div className={colSpan === 2 ? 'sm:col-span-2' : ''}>
       <label className="block text-xs font-medium text-slate-700 mb-1">{label}</label>
       <input type={type} value={form[field]} onChange={(e) => setForm({ ...form, [field]: e.target.value })}
         className={`w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 ${mono ? 'font-mono' : ''}`} />
@@ -72,7 +72,7 @@ export default function Firms() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Firms / Businesses</h1>
           <p className="text-sm text-slate-500 mt-0.5">Manage your business profiles</p>
@@ -92,7 +92,7 @@ export default function Firms() {
           <button onClick={openAdd} className="mt-4 bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Add Your Business</button>
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {firms.map((firm) => (
             <div key={firm.id} className={`bg-white rounded-xl shadow-sm border-2 p-6 relative ${firm.id === activeFirmId ? 'border-amber-500' : 'border-slate-100'}`}>
               {firm.id === activeFirmId && (
@@ -135,7 +135,7 @@ export default function Firms() {
             <form onSubmit={handleSave} className="p-6 space-y-6">
               <div>
                 <h3 className="text-sm font-semibold text-slate-700 mb-3">Business Details</h3>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field label="Business Name *" field="name" colSpan={2} />
                   <Field label="Legal Name" field="legal_name" colSpan={2} />
                   <Field label="GSTIN" field="gstin" mono />
@@ -146,7 +146,7 @@ export default function Firms() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-slate-700 mb-3">Address</h3>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field label="Address" field="address" colSpan={2} />
                   <Field label="City" field="city" />
                   <Field label="State" field="state" />
@@ -156,7 +156,7 @@ export default function Firms() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-slate-700 mb-3">Bank Details</h3>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field label="Bank Name" field="bank_name" colSpan={2} />
                   <Field label="Account Number" field="account_no" mono />
                   <Field label="IFSC Code" field="ifsc" mono />

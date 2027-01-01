@@ -92,6 +92,7 @@ export default function InvoiceGenerator() {
         </div>
 
         {/* Items Table */}
+        <div className="overflow-x-auto">
         <table className="w-full text-sm mb-4">
           <thead className="bg-gray-900 text-white">
             <tr>
@@ -133,6 +134,7 @@ export default function InvoiceGenerator() {
             })}
           </tbody>
         </table>
+        </div>
 
         <button onClick={addItem} className="text-sm text-amber-600 hover:text-amber-700 flex items-center gap-1 mb-6 print:hidden">
           <Plus className="h-4 w-4" /> Add Item
@@ -140,7 +142,7 @@ export default function InvoiceGenerator() {
 
         {/* Totals */}
         <div className="flex justify-end mb-6">
-          <div className="w-72 space-y-1.5">
+          <div className="w-full sm:w-72 space-y-1.5">
             {[
               { label: 'Taxable Amount', value: totals.taxable },
               { label: 'GST Amount', value: totals.gst },

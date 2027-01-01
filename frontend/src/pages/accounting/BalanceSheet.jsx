@@ -97,7 +97,7 @@ export default function BalanceSheet() {
             <span className="text-sm text-slate-500">% of selling price. Blank means no estimate.</span>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
               <h2 className="text-base font-bold text-slate-800 border-b pb-2 mb-2 uppercase tracking-wide">Assets</h2>
               {data.assets.map((a) => <Line key={a.key} label={a.label} value={a.value} note={a.note} />)}
@@ -122,7 +122,7 @@ export default function BalanceSheet() {
             <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
               <h2 className="text-base font-semibold text-slate-800">Figures only you can enter</h2>
               <p className="text-sm text-slate-500 mt-0.5 mb-4">The software can't see your bank account or loans. Enter them, and the "Not yet explained" amount reduces.</p>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {FIELDS.map((f) => (
                   <div key={f.key}>
                     <label className="block text-xs font-medium text-slate-700 mb-1">{f.label}</label>

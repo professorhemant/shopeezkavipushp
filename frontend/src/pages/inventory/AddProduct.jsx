@@ -191,7 +191,7 @@ export default function AddProduct() {
               <div className="flex gap-2">
                 <input
                   {...register('sku')}
-                  className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                  className="flex-1 min-w-0 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
                   placeholder="e.g. KVP-RING-001"
                 />
                 <button

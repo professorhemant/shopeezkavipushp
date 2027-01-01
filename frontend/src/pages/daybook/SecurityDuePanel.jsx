@@ -64,7 +64,7 @@ export default function SecurityDuePanel({ refreshKey, onRefund, onEdit, onDelet
       {wrongOrder || error ? (
         <p className="px-4 py-5 text-sm text-red-600">{wrongOrder ? 'The From date must be before the To date.' : error}</p>
       ) : data && (
-        <div className="grid lg:grid-cols-2 lg:divide-x divide-slate-100">
+        <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x divide-slate-100">
           <section>
             <div className="px-4 py-3 border-b">
               <p className="text-sm font-medium text-slate-600">Security refunded</p>

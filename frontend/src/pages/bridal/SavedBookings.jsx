@@ -54,7 +54,7 @@ export default function SavedBookings() {
         <div className="relative">
           <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search set / customer / mobile"
-            className="border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm w-72 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+            className="border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
         </div>
       </div>
 
@@ -154,7 +154,7 @@ function DetailModal({ booking, onClose, onSaved, onDelete }) {
           {accessories.length > 0 && <div className="text-slate-600">{accessories.join(' · ')}</div>}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label className={lbl}>Customer Name</label><input value={form.customer_name} onChange={e => set('customer_name', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Mobile Number</label><input value={form.mobile_no} onChange={e => set('mobile_no', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Aadhaar No.</label><input value={form.aadhaar_no} onChange={e => set('aadhaar_no', e.target.value)} className={inp} /></div>
@@ -164,7 +164,7 @@ function DetailModal({ booking, onClose, onSaved, onDelete }) {
           <div><label className={lbl}>Return</label><input type="date" value={form.return_date} onChange={e => set('return_date', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Bridal Set Rent (₹)</label><input type="number" step="any" data-money value={form.bridal_set_rent} onChange={e => set('bridal_set_rent', e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Booking Amount (₹)</label><input type="number" step="any" data-money value={form.booking_amount} onChange={e => set('booking_amount', e.target.value)} className={inp} /></div>
-          <div className="col-span-2"><label className={lbl}>Customization</label><textarea value={form.customization} onChange={e => set('customization', e.target.value)} rows={2} className={inp} /></div>
+          <div className="sm:col-span-2"><label className={lbl}>Customization</label><textarea value={form.customization} onChange={e => set('customization', e.target.value)} rows={2} className={inp} /></div>
         </div>
 
         <div className="flex justify-between gap-2 mt-5">

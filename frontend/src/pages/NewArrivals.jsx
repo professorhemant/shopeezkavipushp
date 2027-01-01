@@ -198,7 +198,7 @@ export default function Home() {
       </section>
 
       {/* ── BRAND STORY ── */}
-      <section className="w-full px-2 md:px-6 py-10 grid md:grid-cols-2 gap-12 items-center">
+      <section className="w-full px-2 md:px-6 py-10 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
         <div className="relative">
           <img src="https://picsum.photos/seed/tanya/500/600" alt="Founder" className="w-full max-h-[500px] object-cover" />
           <div className="absolute bottom-4 left-4 bg-white border border-pinkborder px-5 py-3 shadow-sm">
@@ -226,7 +226,7 @@ export default function Home() {
             <p className="section-label">Love Stories</p>
             <h2 className="section-title">What Our Brides Say</h2>
           </div>
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {testimonials.map((t, i) => (
               <div key={i} className="bg-rose-50 border border-pinkborder p-6">
                 <Stars n={t.rating} />

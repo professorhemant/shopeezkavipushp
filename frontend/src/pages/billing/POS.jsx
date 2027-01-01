@@ -127,18 +127,18 @@ export default function POS() {
   if (loading) return <LoadingSpinner fullscreen />
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] gap-4 overflow-hidden">
+    <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-8rem)] gap-4 lg:overflow-hidden">
       {/* Left - Product Grid */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="h-[55dvh] lg:h-auto lg:flex-1 flex flex-col overflow-hidden">
         <div className="mb-3 flex gap-2">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input type="text" placeholder="Search products or scan barcode..." value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 bg-white" />
           </div>
           <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}
-            className="border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500">
+            className="max-w-[40%] border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500">
             <option value="">All Categories</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -177,7 +177,7 @@ export default function POS() {
       </div>
 
       {/* Right - Cart */}
-      <div className="w-80 xl:w-96 flex flex-col bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+      <div className="w-full lg:w-80 xl:w-96 shrink-0 flex flex-col bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
         {/* Customer */}
         <div className="p-3 border-b border-slate-100">
           <div className="relative">

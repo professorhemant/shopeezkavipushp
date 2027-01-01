@@ -146,7 +146,7 @@ export default function SocialMediaManager() {
           <Share2 className="h-5 w-5 text-white" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-white">Social Media Manager</h1>
+          <h1 className="text-xl font-bold text-slate-800">Social Media Manager</h1>
           <p className="text-xs text-slate-400">Post images to Instagram &amp; Facebook from one place</p>
         </div>
       </div>

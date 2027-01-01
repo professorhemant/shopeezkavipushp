@@ -66,7 +66,7 @@ export default function ProfitLoss() {
           <p className="text-sm text-slate-500 mt-0.5">Income statement for the selected period</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             {PRESETS.map((p) => (
               <button key={p.label} onClick={() => { setStartDate(p.from); setEndDate(p.to) }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${startDate === p.from && endDate === p.to ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400'}`}>
@@ -99,7 +99,7 @@ export default function ProfitLoss() {
                   <s.icon className={`h-4 w-4 ${s.color}`} />
                 </div>
                 <p className="text-xs text-slate-500">{s.label}</p>
-                <p className={`text-xl font-bold mt-1 ${s.color}`}>{s.value}</p>
+                <p className={`text-base sm:text-xl font-bold mt-1 break-words ${s.color}`}>{s.value}</p>
               </div>
             ))}
           </div>

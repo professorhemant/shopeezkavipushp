@@ -110,10 +110,10 @@ export default function InstagramLeads() {
               <div key={lead.id} className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
                 {/* Card header */}
                 <div
-                  className="flex items-center gap-4 px-5 py-4 cursor-pointer hover:bg-white/5"
+                  className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 px-4 sm:px-5 py-4 cursor-pointer hover:bg-white/5"
                   onClick={() => toggleExpand(lead.id)}
                 >
-                  <div className="flex-1 min-w-0">
+                  <div className="w-full sm:w-auto sm:flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-slate-200 text-sm">
                         @{lead.username || lead.sender_id}
@@ -127,7 +127,7 @@ export default function InstagramLeads() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="w-full sm:w-auto flex flex-wrap items-center gap-x-3 gap-y-1 sm:shrink-0">
                     {lead.phone ? (
                       <span className="flex items-center gap-1 text-xs text-amber-400 font-medium">
                         <Phone className="h-3 w-3" /> {lead.phone}
@@ -147,7 +147,7 @@ export default function InstagramLeads() {
                       ))}
                     </select>
 
-                    <span className="text-xs text-slate-500 w-32 text-right">
+                    <span className="text-xs text-slate-500 sm:w-32 text-right ml-auto sm:ml-0">
                       {formatTime(lead.last_message_at)}
                     </span>
 

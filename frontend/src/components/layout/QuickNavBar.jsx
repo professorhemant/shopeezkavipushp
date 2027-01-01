@@ -53,7 +53,7 @@ export default function QuickNavBar() {
           )
         })}
 
-        <div className="ml-auto pl-4 pr-1 text-xs whitespace-nowrap flex items-center gap-1.5">
+        <div className="ml-auto pl-4 pr-1 text-xs whitespace-nowrap hidden sm:flex items-center gap-1.5">
           <span className="text-slate-500">Logged as</span>
           <span className="bg-amber-500/20 text-amber-400 font-semibold px-2 py-0.5 rounded text-xs">
             {user?.name || 'Admin'}

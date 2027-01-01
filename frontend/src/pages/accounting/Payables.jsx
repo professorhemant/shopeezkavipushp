@@ -33,7 +33,7 @@ export default function Payables() {
         <p className="text-sm text-slate-500 mt-0.5">Outstanding amounts to suppliers</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         {[
           { label: 'Total Payable', value: formatCurrency(summary.total), color: 'text-red-600' },
           { label: 'Suppliers', value: summary.count, color: 'text-slate-800' },

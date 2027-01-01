@@ -282,7 +282,7 @@ export default function Customers() {
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="col-span-2 relative">
+                <div className="sm:col-span-2 relative">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Name *</label>
                   <input
                     value={form.name}
@@ -342,7 +342,7 @@ export default function Customers() {
                   <label className="block text-xs font-medium text-slate-700 mb-1">Pincode</label>
                   <input value={form.pincode} onChange={(e) => setForm({ ...form, pincode: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Address</label>
                   <textarea value={form.billing_address} onChange={(e) => setForm({ ...form, billing_address: e.target.value })} rows={2} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                 </div>

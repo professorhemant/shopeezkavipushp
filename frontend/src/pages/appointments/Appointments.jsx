@@ -163,7 +163,7 @@ export default function Appointments() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Appointments</h1>
           <p className="text-sm text-slate-500 mt-0.5">{summary.today} today · {summary.total} total</p>
@@ -195,7 +195,7 @@ export default function Appointments() {
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
           { label: "Today's Appointments", value: summary.today, color: 'text-amber-600' },
           { label: 'Total This Period', value: summary.total, color: 'text-slate-800' },
@@ -242,15 +242,15 @@ export default function Appointments() {
         ) : (
           <div className="divide-y divide-slate-50">
             {appointments.map((a) => (
-              <div key={a.id} className="px-4 py-3 flex items-center gap-4 hover:bg-slate-50">
+              <div key={a.id} className="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 hover:bg-slate-50">
                 <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
                   <User className="h-5 w-5 text-amber-600" />
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-[60%] sm:min-w-0">
                   <p className="font-medium text-slate-800">{a.customer_name}</p>
                   <p className="text-sm text-slate-500">{a.service || 'General'} · {a.customer_phone}</p>
                 </div>
-                <div className="text-right flex-shrink-0">
+                <div className="ml-14 sm:ml-0 text-right flex-shrink-0">
                   <div className="flex items-center gap-1 text-sm text-slate-600"><Calendar className="h-3.5 w-3.5" />{formatDate(a.appointment_date)}</div>
                   <div className="flex items-center gap-1 text-sm text-slate-500 mt-0.5"><Clock className="h-3.5 w-3.5" />{a.appointment_time?.slice(0, 5)}</div>
                 </div>
@@ -320,8 +320,8 @@ export default function Appointments() {
               <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Customer Name *</label>
                   <input value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                 </div>
@@ -351,12 +351,12 @@ export default function Appointments() {
                   <label className="block text-xs font-medium text-slate-700 mb-1">Staff</label>
                   <input value={form.staff_name} onChange={(e) => setForm({ ...form, staff_name: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Notes</label>
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
                 </div>
                 {!editing && (
-                  <div className="col-span-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-xs text-green-700">
+                  <div className="sm:col-span-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-xs text-green-700">
                     WhatsApp will open automatically for customer &amp; owner on save.
                   </div>
                 )}

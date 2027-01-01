@@ -785,7 +785,7 @@ function LabelDesignerModal({ onClose, product, onSaved }) {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4">
-      <div className="bg-white rounded-xl shadow-2xl flex flex-col" style={{ width: 940 }}>
+      <div className="bg-white rounded-xl shadow-2xl flex flex-col w-full max-w-[940px] max-h-[90dvh] overflow-y-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-slate-100">
@@ -798,10 +798,10 @@ function LabelDesignerModal({ onClose, product, onSaved }) {
           <button onClick={onClose}><X className="h-5 w-5 text-slate-400 hover:text-slate-600" /></button>
         </div>
 
-        <div className="flex gap-0">
+        <div className="flex flex-col lg:flex-row gap-0">
 
           {/* Left — Design canvas + properties */}
-          <div className="flex flex-col p-5 border-r border-slate-100" style={{ width: 480 }}>
+          <div className="flex flex-col p-4 lg:p-5 border-b lg:border-b-0 lg:border-r border-slate-100 w-full lg:w-[480px] lg:shrink-0 overflow-x-auto">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Layout Editor — drag to reposition</p>
 
             {/* Canvas */}
@@ -915,7 +915,7 @@ function LabelDesignerModal({ onClose, product, onSaved }) {
           </div>
 
           {/* Right — Live preview with REAL product data */}
-          <div className="flex flex-col p-5 flex-1">
+          <div className="flex flex-col p-4 lg:p-5 flex-1 min-w-0">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
               Live Preview — real product data
             </p>
@@ -940,7 +940,7 @@ function LabelDesignerModal({ onClose, product, onSaved }) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3 border-t border-slate-100 bg-slate-50 rounded-b-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 lg:px-6 py-3 border-t border-slate-100 bg-slate-50 rounded-b-xl">
           <button onClick={handleReset} className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700">
             <RotateCcw className="h-3 w-3" /> Reset to Default
           </button>
@@ -2001,12 +2001,12 @@ export default function Products() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Products</h1>
           <p className="text-xs text-slate-400 mt-0.5">Dashboard / Products</p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap justify-end">
+        <div className="flex items-center gap-2 flex-wrap sm:justify-end">
           <button
             onClick={() => setShowImport(true)}
             className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg text-sm flex items-center gap-1.5"
@@ -2083,7 +2083,7 @@ export default function Products() {
             Reset
           </button>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="lg:ml-auto flex flex-wrap items-center gap-2">
             {/* Print Barcodes (selected) */}
             <button
               onClick={handlePrintBarcodes}
@@ -2100,7 +2100,7 @@ export default function Products() {
                 onChange={e => setRangeFrom(e.target.value.toUpperCase())}
                 onKeyDown={e => e.key === 'Enter' && handlePrintRange()}
                 placeholder="From"
-                className="w-24 bg-transparent text-xs font-mono placeholder-amber-400 text-amber-800 focus:outline-none"
+                className="w-20 sm:w-24 bg-transparent text-xs font-mono placeholder-amber-400 text-amber-800 focus:outline-none"
               />
               <span className="text-amber-400 text-xs">–</span>
               <input
@@ -2109,7 +2109,7 @@ export default function Products() {
                 onChange={e => setRangeTo(e.target.value.toUpperCase())}
                 onKeyDown={e => e.key === 'Enter' && handlePrintRange()}
                 placeholder="To"
-                className="w-24 bg-transparent text-xs font-mono placeholder-amber-400 text-amber-800 focus:outline-none"
+                className="w-20 sm:w-24 bg-transparent text-xs font-mono placeholder-amber-400 text-amber-800 focus:outline-none"
               />
               <button
                 onClick={handlePrintRange}

@@ -88,7 +88,7 @@ export default function ChatbotLearning() {
           <GraduationCap className="h-5 w-5 text-purple-400" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-100">Chatbot Learning</h1>
+          <h1 className="text-xl font-bold text-slate-800">Chatbot Learning</h1>
           <p className="text-sm text-slate-400">Train the Instagram DM bot — set keywords and auto-replies</p>
         </div>
       </div>

@@ -37,7 +37,7 @@ export default function CreditNotes() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Credit Notes</h1>
           <p className="text-sm text-slate-500 mt-0.5">Sales returns and credit notes</p>

@@ -50,7 +50,7 @@ export default function QRGenerator() {
         <p className="text-sm text-slate-500 mt-0.5">Generate QR codes for URLs, payments, and more</p>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
           <h2 className="text-base font-semibold text-slate-800 mb-4">Settings</h2>
           <form onSubmit={handleGenerate} className="space-y-4">

@@ -143,3 +143,76 @@
   .no-print { display: none !important; }
   body { background: white !important; }
 }
+
+/* ── Phones and small tablets ────────────────────────────────────── */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+@media screen and (max-width: 767px) {
+  /* iOS Safari zooms the whole page when a focused field is under 16px */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  select,
+  textarea { font-size: 16px !important; }
+
+  /* Scrolling tables: let columns take their natural width so dates, codes and
+     amounts stay on one line, and wrap only long text. */
+  .overflow-x-auto > table:not(.line-items),
+  .overflow-auto > table { width: max-content; min-width: 100%; }
+  .overflow-x-auto > table:not(.line-items) :is(th, td),
+  .overflow-auto > table :is(th, td) { max-width: 14rem; }
+}
+
+/* Invoice line items: a wide table on desktop, one card per item below lg.
+   Column order must match the <td> order in CreateInvoice / CreateInvoiceManual. */
+@media screen and (max-width: 1023px) {
+  table.line-items { display: block; min-width: 0 !important; }
+  .line-items colgroup, .line-items thead { display: none; }
+  .line-items tbody { display: block; padding: 0.5rem; background: #f1f5f9; }
+  .line-items tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem 0.25rem;
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+  }
+  .line-items tr:last-child { margin-bottom: 0; }
+  .line-items td { display: block; padding: 0 0.125rem; text-align: left; }
+  .line-items td::before {
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: #64748b;
+  }
+  .line-items td:nth-child(1) { order: -2; grid-column: span 3; align-self: center; font-weight: 600; color: #475569; }
+  .line-items td:nth-child(1)::before { content: 'Item'; display: inline; margin-right: 0.25rem; font-size: inherit; }
+  .line-items td:nth-child(12) { order: -1; text-align: right; }
+  .line-items td:nth-child(12) button { padding: 0.5rem; color: #ef4444; }
+  .line-items td:nth-child(2) { grid-column: span 4; }
+  .line-items td:nth-child(2)::before { content: 'Name'; }
+  .line-items td:nth-child(3) { grid-column: span 2; }
+  .line-items td:nth-child(3)::before { content: 'Barcode'; }
+  .line-items td:nth-child(4)::before { content: 'Qty'; }
+  .line-items td:nth-child(5)::before { content: 'Stock'; }
+  .line-items td:nth-child(6)::before { content: 'MRP'; }
+  .line-items td:nth-child(7)::before { content: 'Disc %'; }
+  .line-items td:nth-child(8)::before { content: 'Unit price'; }
+  .line-items td:nth-child(9)::before { content: 'GST %'; }
+  .line-items td:nth-child(10), .line-items td:nth-child(11) { grid-column: span 2; }
+  .line-items td:nth-child(10)::before { content: 'Total before tax'; }
+  .line-items td:nth-child(11)::before { content: 'Total after tax'; }
+  .line-items td input, .line-items td span.inline-block { min-height: 2.25rem; }
+  .line-items td span.inline-block { display: flex; align-items: center; justify-content: flex-end; font-size: 0.875rem; }
+}
+
+/* Overlays sit inside space-y-* pages, whose sibling margin pushed them down */
+.fixed.inset-0 { margin-top: 0 !important; }
+
+/* A centred dialog taller than the screen loses its top edge where it cannot be
+   scrolled to. Auto margins centre it when it fits and top-align it when not. */
+@media screen and (max-width: 1023px) {
+  .fixed.inset-0.flex.items-center { align-items: flex-start; overflow-y: auto; }
+  .fixed.inset-0.flex.items-center > * { margin-top: auto; margin-bottom: auto; }
+}

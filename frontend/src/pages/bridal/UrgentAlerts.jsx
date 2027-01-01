@@ -108,7 +108,7 @@ export default function UrgentAlerts() {
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-red-400 flex items-center gap-2">
             <AlertTriangle className="h-6 w-6" />

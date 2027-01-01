@@ -357,21 +357,21 @@ export default function BridalInventory() {
               <h2 className="text-lg font-bold text-slate-800">{editId ? 'Edit Item' : 'Add Item'}</h2>
               <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-700"><X className="h-5 w-5" /></button>
             </div>
-            <form onSubmit={save} className="grid grid-cols-2 gap-3">
+            <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className={lbl}>Code / Set ID</label><input value={form.code} onChange={e => setForm(f => ({...f, code: e.target.value}))} className={inp} placeholder="e.g. B001" /></div>
               <div><label className={lbl}>Type</label>
                 <select value={form.item_type} onChange={e => setForm(f => ({...f, item_type: e.target.value}))} className={inp}>
                   {ITEM_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
-              <div className="col-span-2"><label className={lbl}>Name *</label><input value={form.name} onChange={e => setForm(f => ({...f, name: e.target.value}))} className={inp} placeholder="Item name" required /></div>
+              <div className="sm:col-span-2"><label className={lbl}>Name *</label><input value={form.name} onChange={e => setForm(f => ({...f, name: e.target.value}))} className={inp} placeholder="Item name" required /></div>
               <div><label className={lbl}>Category</label><input value={form.category} onChange={e => setForm(f => ({...f, category: e.target.value}))} className={inp} placeholder="e.g. Kundan" /></div>
               <div><label className={lbl}>Rental Price (₹)</label><input type="number" step="any" data-money min="0" value={form.rental_price} onChange={e => setForm(f => ({...f, rental_price: e.target.value}))} className={inp} placeholder="0" /></div>
               <div><label className={lbl}>Stock</label><input type="number" min="0" value={form.stock} onChange={e => setForm(f => ({...f, stock: e.target.value}))} className={inp} placeholder="1" /></div>
-              <div className="col-span-2"><label className={lbl}>Location</label><input value={form.location} onChange={e => setForm(f => ({...f, location: e.target.value}))} className={inp} placeholder="e.g. Rack A, Shelf 2" /></div>
-              <div className="col-span-2"><label className={lbl}>Description</label><textarea value={form.description} onChange={e => setForm(f => ({...f, description: e.target.value}))} className={inp} rows={2} /></div>
-              <div className="col-span-2"><BridalImageUpload label="Item Image" value={form.image} onChange={(url) => setForm(f => ({...f, image: url || ''}))} /></div>
-              <div className="col-span-2 flex justify-end gap-2 pt-2">
+              <div className="sm:col-span-2"><label className={lbl}>Location</label><input value={form.location} onChange={e => setForm(f => ({...f, location: e.target.value}))} className={inp} placeholder="e.g. Rack A, Shelf 2" /></div>
+              <div className="sm:col-span-2"><label className={lbl}>Description</label><textarea value={form.description} onChange={e => setForm(f => ({...f, description: e.target.value}))} className={inp} rows={2} /></div>
+              <div className="sm:col-span-2"><BridalImageUpload label="Item Image" value={form.image} onChange={(url) => setForm(f => ({...f, image: url || ''}))} /></div>
+              <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowForm(false)} className="border border-slate-200 text-slate-600 hover:bg-slate-50 px-4 py-2 rounded-lg text-sm">Cancel</button>
                 <button type="submit" disabled={saving} className="bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white px-5 py-2 rounded-lg text-sm font-semibold">{saving ? 'Saving…' : 'Save'}</button>
               </div>

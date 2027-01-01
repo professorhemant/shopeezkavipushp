@@ -169,8 +169,8 @@ export default function Employees() {
               <h2 className="font-bold text-base text-amber-800">Add Employee</h2>
               <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
             </div>
-            <form onSubmit={handleSubmit} className="px-5 py-4 grid grid-cols-2 gap-3">
-              <Field label="Full Name *" className="col-span-2">
+            <form onSubmit={handleSubmit} className="px-5 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Full Name *" className="sm:col-span-2">
                 <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus className={inp} placeholder="Employee name" />
               </Field>
               <Field label="Phone">
@@ -190,7 +190,7 @@ export default function Employees() {
                   <option value="daily">Daily Wages</option>
                 </select>
               </Field>
-              <Field label={form.pay_basis === 'daily' ? 'Daily Wage (₹/day)' : 'Monthly Salary (₹)'} className="col-span-2">
+              <Field label={form.pay_basis === 'daily' ? 'Daily Wage (₹/day)' : 'Monthly Salary (₹)'} className="sm:col-span-2">
                 <input type="number" step="any" data-money value={form.monthly_salary} onChange={(e) => setForm({ ...form, monthly_salary: e.target.value })} className={inp} placeholder="0" />
               </Field>
               <Field label="Work Timings">
@@ -205,13 +205,13 @@ export default function Employees() {
               <Field label="Emergency Contact">
                 <input value={form.emergency_contact} onChange={(e) => setForm({ ...form, emergency_contact: e.target.value })} className={inp} placeholder="Contact number" />
               </Field>
-              <Field label="Address" className="col-span-2">
+              <Field label="Address" className="sm:col-span-2">
                 <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className={inp} placeholder="Address" />
               </Field>
-              <p className="col-span-2 text-xs text-slate-500">
+              <p className="sm:col-span-2 text-xs text-slate-500">
                 Offs beyond the allowed Monthly Off are auto-deducted at salary ÷ 30 per extra day (monthly-salary staff only).
               </p>
-              <div className="col-span-2 flex gap-2 pt-1">
+              <div className="sm:col-span-2 flex gap-2 pt-1">
                 <button type="submit" disabled={saving} className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-lg text-sm font-medium disabled:opacity-50">
                   {saving ? 'Saving...' : 'Add Employee'}
                 </button>

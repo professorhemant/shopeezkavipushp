@@ -27,7 +27,7 @@ export default function GSTCalculator() {
         <p className="text-sm text-slate-500 mt-0.5">Calculate CGST, SGST, IGST with ease</p>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Calculator */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
           <h2 className="text-base font-semibold text-slate-800 mb-4">Calculate</h2>

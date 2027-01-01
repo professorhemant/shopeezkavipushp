@@ -85,7 +85,7 @@ export default function ProductsWithImage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Products with Image</h1>
           <p className="text-xs text-slate-400 mt-0.5">Dashboard / Products with Image</p>

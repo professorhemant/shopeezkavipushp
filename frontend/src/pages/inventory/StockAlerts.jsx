@@ -58,7 +58,7 @@ export default function StockAlerts() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Stock Alerts</h1>
           <p className="text-sm text-slate-500 mt-0.5">
@@ -155,6 +155,7 @@ export default function StockAlerts() {
               <p className="text-sm mt-1">All products have sufficient stock.</p>
             </div>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500 uppercase">
                 <tr>
@@ -195,6 +196,7 @@ export default function StockAlerts() {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       ) : (
@@ -206,6 +208,7 @@ export default function StockAlerts() {
               <p className="text-sm mt-1">No items expiring in the next 30 days.</p>
             </div>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500 uppercase">
                 <tr>
@@ -235,6 +238,7 @@ export default function StockAlerts() {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}

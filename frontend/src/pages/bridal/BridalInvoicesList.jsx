@@ -57,7 +57,7 @@ export default function BridalInvoicesList() {
       <div className="relative">
         <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search invoice no / customer / set"
-          className="border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm w-80 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+          className="border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm w-full sm:w-80 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">

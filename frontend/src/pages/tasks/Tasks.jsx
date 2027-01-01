@@ -170,7 +170,7 @@ export default function Tasks() {
           <button key={k} onClick={() => setView(k)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${view === k ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-200 text-slate-600'}`}>{l}</button>
         ))}
-        <select value={empFilter} onChange={(e) => setEmpFilter(e.target.value)} className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm bg-white">
+        <select value={empFilter} onChange={(e) => setEmpFilter(e.target.value)} className="max-w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm bg-white">
           <option value="">All employees</option>
           {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
@@ -231,7 +231,7 @@ export default function Tasks() {
             </div>
             <div><label className={lbl}>Task *</label><input required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Pack and dispatch order KP-1042" className={inp} /></div>
             <div><label className={lbl}>Details</label><textarea rows={3} maxLength={2000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inp} placeholder="Anything they need to know" /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className={lbl}>Due date</label><input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className={inp} /></div>
               <div><label className={lbl}>Due time</label><input type="time" value={form.due_time} onChange={(e) => setForm({ ...form, due_time: e.target.value })} className={inp} /></div>
             </div>

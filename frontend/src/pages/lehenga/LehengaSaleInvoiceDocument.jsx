@@ -50,7 +50,7 @@ const LehengaSaleInvoiceDocument = forwardRef(function LehengaSaleInvoiceDocumen
   const halfRate = t.gstRate / 2
 
   return (
-    <div ref={ref} className="bg-white p-6 sm:p-8 text-slate-800" style={{ maxWidth: 800, margin: '0 auto' }}>
+    <div ref={ref} className="bg-white p-3 sm:p-8 text-slate-800" style={{ maxWidth: 800, margin: '0 auto' }}>
       <InvoiceLetterhead firm={firm} name={LEHENGA_BRAND}
         legalName={LEHENGA_FIRM.legal_name} gstin={LEHENGA_FIRM.gstin} pan={LEHENGA_FIRM.pan} />
 
@@ -60,7 +60,7 @@ const LehengaSaleInvoiceDocument = forwardRef(function LehengaSaleInvoiceDocumen
       </div>
 
       {/* Bill To + photo */}
-      <div className="grid grid-cols-3 gap-4 mt-5 text-sm items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 text-sm items-start">
         <div>
           <p className="text-amber-700 font-semibold mb-1">Bill To</p>
           <p className="font-semibold">{inv?.customer_name || '—'}</p>
@@ -90,6 +90,7 @@ const LehengaSaleInvoiceDocument = forwardRef(function LehengaSaleInvoiceDocumen
       </div>
 
       {/* Item line */}
+      <div className="overflow-x-auto">
       <table className="w-full text-sm mt-5">
         <thead>
           <tr className="bg-slate-100 text-slate-600 text-xs">
@@ -116,6 +117,7 @@ const LehengaSaleInvoiceDocument = forwardRef(function LehengaSaleInvoiceDocumen
           </tr>
         </tbody>
       </table>
+      </div>
 
       {/* Totals */}
       <div className="flex justify-end mt-4">
